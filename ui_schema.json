@@ -1,0 +1,215 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "choose_color": "选择起始颜色",
+    "play": "出牌回合",
+    "after_draw": "决定是否打出摸到的牌",
+    "challenge": "质疑万能 +4",
+    "over": "终局结算"
+  },
+  "rules_guide": {
+    "title": "怎么玩 UNO",
+    "sections": [
+      {
+        "heading": "准备与获胜",
+        "paragraphs": [
+          "使用 108 张牌：四种颜色各有 0 一张、1 至 9 各两张，以及停牌、反转、+2 各两张；另有万能变色和万能 +4 各四张。每人起手 7 张，翻开一张作为弃牌顶。",
+          "先出完手牌者赢得本轮。若房间选择累计 500 分，赢家收取其余玩家剩余手牌分：数字牌按面值，停牌、反转、+2 各 20 分，万能牌各 50 分。"
+        ]
+      },
+      {
+        "heading": "出牌与功能牌",
+        "paragraphs": [
+          "必须打出与弃牌顶颜色、数字或符号相同的牌，或打出万能牌。没有合法牌时摸一张；摸到的牌若能打出，可以立刻打出或留下。",
+          "停牌跳过下家。反转改变出牌方向，两人局中反转相当于停牌。+2 令下家摸两张并跳过。万能牌指定颜色。万能 +4 令下家摸四张并跳过，且仅在你没有当前颜色牌时可以打出。"
+        ]
+      },
+      {
+        "heading": "手动喊 UNO 与全桌举报",
+        "paragraphs": [
+          "UNO 需手动宣告：手牌剩 2 张且准备出牌时，请先点击「喊 UNO！」再出牌；若忘了提前喊，出牌后在下一位玩家行动之前仍可抢先点击「补喊 UNO！」自救。",
+          "只要有人剩 1 张牌却未喊 UNO，在下一位玩家完成出牌或摸牌之前，桌上其他任意玩家均可点击「举报没喊 UNO」，举报成功立刻令对方罚摸 2 张牌。",
+          "被万能 +4 时，若房间允许质疑，你可以接受罚牌，或质疑对方出牌时是否还持有当时的跟色。质疑成功则对方摸 4 张，失败则你摸 6 张并跳过。"
+        ]
+      },
+      {
+        "heading": "开局翻牌",
+        "paragraphs": [
+          "翻到停牌则先手被跳过。翻到反转则改为逆时针，并由原定先手的上家开始。翻到 +2 则先手摸两张并被跳过。翻到万能变色由先手指定颜色。翻到万能 +4 则将该牌洗回牌库后重翻。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "牌面与指示物速查",
+    "images": [
+      {
+        "asset_id": "reference",
+        "alt": "UNO 牌面与桌心指示物速查",
+        "caption": "全套复古牌面、专属选色卡与桌心跟色/方向/罚牌指示物"
+      }
+    ]
+  },
+  "action_dock": {
+    "surface": {
+      "background": "dock_surface",
+      "background_color": "#240E12",
+      "glass": false,
+      "radius": 28
+    },
+    "font": {
+      "family": "serif",
+      "size": 15,
+      "weight": 600,
+      "color": "#FFF0D6",
+      "shadow": "dark"
+    },
+    "button": {
+      "background": "dock_key",
+      "background_color": "#5B2528",
+      "hover_background": "dock_hover",
+      "pressed_background": "dock_press",
+      "disabled_background": "dock_disabled",
+      "layout": "icon_left",
+      "icon_size": 20,
+      "radius": 22
+    },
+    "actions": {
+      "play": { "icon": "dock_play" },
+      "draw": { "icon": "dock_draw" },
+      "choose_color": { "icon": "dock_color" },
+      "challenge": { "icon": "dock_challenge" },
+      "call_uno": {
+        "icon": "dock_uno",
+        "background": "dock_confirm",
+        "background_color": "#C99142"
+      },
+      "catch_uno": {
+        "icon": "dock_catch",
+        "background": "dock_hover",
+        "background_color": "#9B2A28"
+      },
+      "keep": {
+        "icon": "dock_keep",
+        "background": "dock_press",
+        "background_color": "#441B1F"
+      },
+      "accept": {
+        "icon": "dock_accept",
+        "background": "dock_press",
+        "background_color": "#441B1F"
+      }
+    },
+    "confirm": {
+      "background": "dock_confirm",
+      "background_color": "#D49B4B",
+      "hover_background": "dock_confirm_hover",
+      "pressed_background": "dock_confirm_press",
+      "disabled_background": "dock_confirm_press",
+      "radius": 22
+    },
+    "cancel": {
+      "background": "dock_press",
+      "background_color": "#2A1115",
+      "hover_background": "dock_hover",
+      "pressed_background": "dock_disabled",
+      "disabled_background": "dock_disabled",
+      "radius": 22
+    }
+  },
+  "components": [
+    { "component": "secret_drawer" },
+    { "component": "table_scene" }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "table": "assets/table.svg",
+    "images": {
+      "dock_surface": "assets/dock/surface.svg",
+      "dock_key": "assets/dock/key.svg",
+      "dock_hover": "assets/dock/hover.svg",
+      "dock_press": "assets/dock/press.svg",
+      "dock_disabled": "assets/dock/disabled.svg",
+      "dock_confirm": "assets/dock/confirm.svg",
+      "dock_confirm_hover": "assets/dock/confirm_hover.svg",
+      "dock_confirm_press": "assets/dock/confirm_press.svg",
+      "dock_play": "assets/dock/icon_play.svg",
+      "dock_draw": "assets/dock/icon_draw.svg",
+      "dock_keep": "assets/dock/icon_keep.svg",
+      "dock_color": "assets/dock/icon_color.svg",
+      "dock_challenge": "assets/dock/icon_challenge.svg",
+      "dock_accept": "assets/dock/icon_accept.svg",
+      "dock_uno": "assets/dock/icon_uno.svg",
+      "dock_catch": "assets/dock/icon_catch.svg",
+      "tok_red": "assets/tokens/tok_red.svg",
+      "tok_yellow": "assets/tokens/tok_yellow.svg",
+      "tok_green": "assets/tokens/tok_green.svg",
+      "tok_blue": "assets/tokens/tok_blue.svg",
+      "tok_cw": "assets/tokens/tok_cw.svg",
+      "tok_ccw": "assets/tokens/tok_ccw.svg",
+      "tok_penalty": "assets/tokens/tok_penalty.svg",
+      "tok_turn": "assets/tokens/tok_turn.svg",
+      "tok_alert": "assets/tokens/tok_alert.svg",
+      "color_red": "assets/color_red.svg",
+      "color_yellow": "assets/color_yellow.svg",
+      "color_green": "assets/color_green.svg",
+      "color_blue": "assets/color_blue.svg",
+      "back": "assets/back.svg",
+      "wild": "assets/wild.svg",
+      "wild4": "assets/wild4.svg",
+      "reference": "assets/reference.webp",
+      "r_skip": "assets/r_skip.svg",
+      "r_draw2": "assets/r_draw2.svg",
+      "r_reverse": "assets/r_reverse.svg",
+      "r_0": "assets/r_0.svg",
+      "r_1": "assets/r_1.svg",
+      "r_2": "assets/r_2.svg",
+      "r_3": "assets/r_3.svg",
+      "r_4": "assets/r_4.svg",
+      "r_5": "assets/r_5.svg",
+      "r_6": "assets/r_6.svg",
+      "r_7": "assets/r_7.svg",
+      "r_8": "assets/r_8.svg",
+      "r_9": "assets/r_9.svg",
+      "g_skip": "assets/g_skip.svg",
+      "g_draw2": "assets/g_draw2.svg",
+      "g_reverse": "assets/g_reverse.svg",
+      "g_0": "assets/g_0.svg",
+      "g_1": "assets/g_1.svg",
+      "g_2": "assets/g_2.svg",
+      "g_3": "assets/g_3.svg",
+      "g_4": "assets/g_4.svg",
+      "g_5": "assets/g_5.svg",
+      "g_6": "assets/g_6.svg",
+      "g_7": "assets/g_7.svg",
+      "g_8": "assets/g_8.svg",
+      "g_9": "assets/g_9.svg",
+      "y_skip": "assets/y_skip.svg",
+      "y_draw2": "assets/y_draw2.svg",
+      "y_reverse": "assets/y_reverse.svg",
+      "y_0": "assets/y_0.svg",
+      "y_1": "assets/y_1.svg",
+      "y_2": "assets/y_2.svg",
+      "y_3": "assets/y_3.svg",
+      "y_4": "assets/y_4.svg",
+      "y_5": "assets/y_5.svg",
+      "y_6": "assets/y_6.svg",
+      "y_7": "assets/y_7.svg",
+      "y_8": "assets/y_8.svg",
+      "y_9": "assets/y_9.svg",
+      "b_skip": "assets/b_skip.svg",
+      "b_draw2": "assets/b_draw2.svg",
+      "b_reverse": "assets/b_reverse.svg",
+      "b_0": "assets/b_0.svg",
+      "b_1": "assets/b_1.svg",
+      "b_2": "assets/b_2.svg",
+      "b_3": "assets/b_3.svg",
+      "b_4": "assets/b_4.svg",
+      "b_5": "assets/b_5.svg",
+      "b_6": "assets/b_6.svg",
+      "b_7": "assets/b_7.svg",
+      "b_8": "assets/b_8.svg",
+      "b_9": "assets/b_9.svg"
+    }
+  }
+}

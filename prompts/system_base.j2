@@ -1,0 +1,22 @@
+{# atp:static #}
+你在玩经典 UNO。先出完手牌的玩家赢得本轮；若房间设置为累计 500 分，则每轮赢家收取其余玩家剩余手牌分，先达到目标分者赢得整场。
+
+【牌面编码】
+- 颜色 color / c：0 红、1 黄、2 绿、3 蓝。万能牌本身无色。
+- 点数 rank / r：0 至 9 为数字牌，10 停牌，11 反转，12 罚两张，13 万能变色，14 万能 +4。
+- 公开弃牌顶 top 使用同样的 color 与 rank。当前跟色 current_color 为 red / yellow / green / blue。
+- 本席手牌只出现在 private_state.hand，字段为 id、c、r。不要把 id 或手牌内容写进公开发言。
+
+【出牌与手动 UNO】
+- 必须跟随当前颜色、点数或功能符号；万能牌可随时打出并指定颜色。
+- 万能 +4 仅在你没有当前颜色的牌时合法。被 +4 时，若房间允许质疑，可选择 challenge 或 accept。
+- 有牌必出开启时，只要有合法牌就不能摸牌。摸到的牌若能打出，可选择 play 或 keep。
+- UNO 必须手动宣告：当你手牌只剩 2 张且有合法牌可出时，出牌前可先执行 call_uno；若忘记喊而出成 1 张牌，public_state.vulnerable_id 会指向该玩家。
+- 当 public_state.vulnerable_id 非空时进入开放窗口：未喊 UNO 的本人可抢先执行 call_uno 补喊自救，其他任意玩家均可执行 catch_uno 举报，成功则令对方罚摸 2 张牌。一旦下一位玩家执行常规出牌或摸牌，举报窗口即关闭。
+- 牌库耗尽时，弃牌堆除顶牌外洗回牌库。
+
+【动作参数】
+- play 提交 card_id；打出万能牌时同时提交 color。
+- choose_color 提交 color。
+- draw、keep、challenge、accept、call_uno、catch_uno 均为无参数动作，提交空对象 {}。
+- 指定颜色只能是 red、yellow、green、blue。

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <!-- 暖调复古桌游馆：深红褐胡桃丝绒径向光影 -->
+    <radialGradient id="felt" cx=".5" cy=".42" r=".72">
+      <stop stop-color="#692D2A"/>
+      <stop offset=".36" stop-color="#4B1D1F"/>
+      <stop offset=".74" stop-color="#2B1014"/>
+      <stop offset="1" stop-color="#18090C"/>
+    </radialGradient>
+
+    <!-- 中心暖光聚光灯 -->
+    <radialGradient id="lamp" cx=".5" cy=".38" r=".42">
+      <stop stop-color="#FFD99A" stop-opacity=".14"/>
+      <stop offset=".55" stop-color="#E8A95C" stop-opacity=".05"/>
+      <stop offset="1" stop-color="#E8A95C" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 柔和暖金丝线渐变 -->
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#B88240"/>
+      <stop offset=".25" stop-color="#F5D798"/>
+      <stop offset=".55" stop-color="#C8934F"/>
+      <stop offset=".82" stop-color="#FCE2A8"/>
+      <stop offset="1" stop-color="#A67236"/>
+    </linearGradient>
+
+    <!-- 细腻毛呢斜织暗纹 -->
+    <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4 4 0 8 4 4 8Z" fill="none" stroke="#FFE3B8" stroke-opacity=".035" stroke-width=".8"/>
+      <path d="M0 0 8 8M8 0 0 8" stroke="#120608" stroke-opacity=".08" stroke-width=".6"/>
+    </pattern>
+
+    <!-- 边缘复古菱格暗纹 -->
+    <pattern id="damask" x="50%" width="84" height="84" patternUnits="userSpaceOnUse">
+      <path d="M42 6 78 42 42 78 6 42Z" fill="none" stroke="#F0C782" stroke-opacity=".07" stroke-width="1"/>
+      <path d="M42 22 62 42 42 62 22 42Z" fill="none" stroke="#F0C782" stroke-opacity=".05" stroke-width=".8"/>
+      <path fill="#F4CE8A" opacity=".12" d="M42 36 46 42 42 48 38 42ZM0 39 3 42 0 45 -3 42ZM84 39 87 42 84 45 81 42ZM42 -3 45 0 42 3 39 0ZM42 81 45 84 42 87 39 84Z"/>
+    </pattern>
+
+    <radialGradient id="edgeFade" cx=".5" cy=".5" r=".62">
+      <stop offset=".26" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#fff" stop-opacity=".95"/>
+    </radialGradient>
+    <mask id="edgeMask">
+      <rect width="100%" height="100%" fill="url(#edgeFade)"/>
+    </mask>
+
+    <!-- 四角复古暖金嵌线与角花 -->
+    <g id="corner" fill="none" stroke="url(#gold)">
+      <path stroke-width="1.8" d="M30 304V242A256 204 0 0 1 286 38H518"/>
+      <path stroke-width="1" opacity=".72" d="M38 278V242A248 196 0 0 1 286 46H396"/>
+      <g transform="translate(116 106) rotate(-36)">
+        <path d="M-74 18Q-38 2 0-12 38 2 74 18L24 7 0 28-24 7Z" fill="#321116" stroke="#EBC580" stroke-width="1.4"/>
+        <path d="M0-6 12 4 0 14-12 4Z" stroke="#F6D99C" stroke-width="1.5"/>
+        <path fill="#F6D99C" stroke="none" d="M0-2 2.5 3 8 4 2.5 5 0 10-2.5 5-8 4-2.5 3Z"/>
+      </g>
+      <path fill="#EFC985" stroke="none" d="M286 46l24-3 48 3-48 3zM398 38l11-4 11 4-11 4zM30 294l4 9-4 9-4-9z"/>
+    </g>
+
+    <!-- 桌心左右翼线 -->
+    <g id="wing" fill="none" stroke="url(#gold)">
+      <path d="M188 0H428" stroke-width="1.3"/>
+      <path d="M196-11H246L262 0L246 11H196" stroke-width="1" opacity=".75"/>
+      <path d="M274 0H344" stroke-width="2" opacity=".45"/>
+      <path fill="#F3CD87" stroke="none" d="M182 0 194-4.5 212 0 194 4.5ZM266 0 274-4 282 0 274 4ZM354 0 368-2.8 438 0 368 2.8Z"/>
+    </g>
+  </defs>
+
+  <rect width="100%" height="100%" fill="url(#felt)"/>
+  <rect width="100%" height="100%" fill="url(#damask)" mask="url(#edgeMask)"/>
+  <rect width="100%" height="100%" fill="url(#weave)"/>
+  <rect width="100%" height="100%" fill="url(#lamp)"/>
+
+  <!-- 边角暖金嵌线随容器铺满 -->
+  <svg id="inlay" width="100%" height="100%" viewBox="0 0 1600 960" preserveAspectRatio="none">
+    <g opacity=".82">
+      <use href="#corner"/>
+      <use href="#corner" transform="translate(1600 0) scale(-1 1)"/>
+      <use href="#corner" transform="translate(0 960) scale(1 -.88)"/>
+      <use href="#corner" transform="translate(1600 960) scale(-1 -.88)"/>
+    </g>
+  </svg>
+
+  <style>
+    @media (max-width: 640px) {
+      #medallion { transform: translateY(-7%); }
+    }
+    @media (max-width: 480px) {
+      #inlay { opacity: .52; }
+      #medallion {
+        transform-origin: 50% 38%;
+        transform: translateY(-5%) scale(1.55);
+        opacity: .68;
+      }
+    }
+    @media (max-width: 350px) {
+      #medallion { transform: translateY(-5%) scale(2.0); }
+    }
+  </style>
+
+  <!-- 桌心 UNO 复古双轨圆环与四色微釉菱章 -->
+  <svg id="medallion" x="4%" y="12%" width="92%" height="52%" viewBox="-480 -200 960 400">
+    <g opacity=".56">
+      <use href="#wing"/>
+      <use href="#wing" transform="scale(-1 1)"/>
+
+      <!-- 椭圆轨道外环与细珠环 -->
+      <ellipse rx="168" ry="132" fill="none" stroke="url(#gold)" stroke-width="1.8"/>
+      <ellipse rx="158" ry="122" fill="none" stroke="#F0C782" stroke-width="1" stroke-dasharray="2 7" opacity=".8"/>
+      <ellipse rx="142" ry="108" fill="none" stroke="url(#gold)" stroke-width="1.1" opacity=".55"/>
+
+      <!-- 上下对称复古回旋方向弧线（呼应顺/逆时针出牌） -->
+      <path d="M-104-112 A154 118 0 0 1 104-112" fill="none" stroke="#F7DAA0" stroke-width="2" stroke-linecap="round"/>
+      <path fill="#F7DAA0" d="M108-110 92-120 96-104Z"/>
+      <path d="M104 112 A154 118 0 0 1 -104 112" fill="none" stroke="#F7DAA0" stroke-width="2" stroke-linecap="round"/>
+      <path fill="#F7DAA0" d="M-108 110 -92 120 -96 104Z"/>
+
+      <!-- 桌心斜椭圆复古底印 -->
+      <ellipse rx="108" ry="64" transform="rotate(-18)" fill="none" stroke="#F3CE89" stroke-width="1.2" opacity=".42"/>
+
+      <!-- 四方复古四色微釉菱徽（朱红/琥珀黄/松绿/钴蓝） -->
+      <g stroke="#F5D798" stroke-width="1.2">
+        <path d="M0-144 9-132 0-120-9-132Z" fill="#C43B31" opacity=".85"/>
+        <path d="M168-10 179 0 168 10 157 0Z" fill="#DF9E2B" opacity=".85"/>
+        <path d="M0 120 9 132 0 144-9 132Z" fill="#2E7D52" opacity=".85"/>
+        <path d="M-168-10 -157 0 -168 10 -179 0Z" fill="#29609E" opacity=".85"/>
+      </g>
+    </g>
+  </svg>
+</svg>

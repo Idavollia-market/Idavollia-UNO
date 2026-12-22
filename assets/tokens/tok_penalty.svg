@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="brass_pen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE6A8"/>
+      <stop offset="50%" stop-color="#D49542"/>
+      <stop offset="100%" stop-color="#8C531D"/>
+    </linearGradient>
+    <radialGradient id="red_pen" cx="0.4" cy="0.35" r="0.72">
+      <stop offset="0%" stop-color="#E24638"/>
+      <stop offset="65%" stop-color="#A8201E"/>
+      <stop offset="100%" stop-color="#641013"/>
+    </radialGradient>
+  </defs>
+  <circle cx="48" cy="50" r="42" fill="#0E0607" fill-opacity="0.48"/>
+  <circle cx="48" cy="48" r="42" fill="url(#brass_pen)" stroke="#3B1512" stroke-width="2.5"/>
+  <circle cx="48" cy="48" r="35" fill="url(#red_pen)" stroke="#FCE2A6" stroke-width="2"/>
+  <!-- 醒目加号与叠牌警示 -->
+  <path d="M48 25 V71 M25 48 H71" stroke="#FFF4D6" stroke-width="11" stroke-linecap="round"/>
+  <path d="M48 25 V71 M25 48 H71" stroke="#5C110E" stroke-width="2" stroke-linecap="round" opacity="0.25"/>
+</svg>

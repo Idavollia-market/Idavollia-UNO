@@ -1,0 +1,450 @@
+//! UNO 规则、信息隔离、确定性与整局收敛验收。
+
+use super::*;
+use crate::cards::{standard_deck, Color, Rank};
+use crate::state::{Board, Stage};
+use alloc::collections::BTreeSet;
+use serde_json::{json, Value};
+
+#[derive(Clone, Copy)]
+struct Seed(u64);
+
+impl PluginRng for Seed {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e3779b97f4a7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+        z ^ (z >> 31)
+    }
+}
+
+fn players(n: u32) -> Vec<RoomPlayer> {
+    (1..=n)
+        .map(|seat_no| RoomPlayer {
+            id: format!("p{seat_no}"),
+            display_name: format!("{seat_no} 号"),
+            player_type: PlayerType::LocalHuman,
+            seat_no,
+        })
+        .collect()
+}
+
+fn default_config() -> Value {
+    json!({
+        "starter": 1,
+        "force_play": true,
+        "stacking": false,
+        "challenge_wd4": true,
+        "score_to_win": 0
+    })
+}
+
+fn init(n: u32, seed: u64, config: Value) -> InitGameOutput {
+    UnoGame
+        .init_game(
+            InitGameInput {
+                room_id: "uno".into(),
+                config,
+                players: players(n),
+                rng_seed: seed,
+            },
+            &mut Seed(seed),
+        )
+        .unwrap()
+}
+
+fn viewer(id: &str, access: ViewerAccess) -> ViewerContext {
+    ViewerContext {
+        viewer_id: id.into(),
+        role_id: None,
+        team_id: None,
+        access,
+    }
+}
+
+fn act(kind: &str, payload: Value) -> GameAction {
+    GameAction {
+        action_type: kind.into(),
+        payload,
+        client_req_id: None,
+        expected_phase_seq: None,
+    }
+}
+
+struct Game {
+    state: PluginState,
+    rng: Seed,
+}
+
+impl Game {
+    fn start(n: u32, seed: u64, config: Value) -> Self {
+        let mut rng = Seed(seed);
+        let out = UnoGame
+            .init_game(
+                InitGameInput {
+                    room_id: "uno".into(),
+                    players: players(n),
+                    config,
+                    rng_seed: seed,
+                },
+                &mut rng,
+            )
+            .unwrap();
+        Self { state: out.state, rng }
+    }
+
+    fn board(&self) -> Board {
+        Board::decode(self.state.data.clone()).unwrap()
+    }
+
+    fn apply(&mut self, actor: &str, action: GameAction) {
+        let out = UnoGame
+            .apply_action(
+                ApplyActionInput {
+                    state: self.state.clone(),
+                    actor_id: actor.into(),
+                    action,
+                },
+                &mut self.rng,
+            )
+            .unwrap();
+        self.state = out.state;
+    }
+
+    fn step_fallback(&mut self) -> bool {
+        let board = self.board();
+        let Some(who) = board.active() else { return false };
+        let actor = board.id(who).to_string();
+        let action = board.fallback(&actor).expect("行动者应有兜底动作");
+        assert!(board.validate(&actor, &action).is_ok(), "兜底动作必须合法");
+        self.apply(&actor, action);
+        true
+    }
+}
+
+#[test]
+fn deck_has_108_unique_cards() {
+    let deck = standard_deck();
+    assert_eq!(deck.len(), 108);
+    let ids: BTreeSet<_> = deck.iter().map(|c| c.id.clone()).collect();
+    assert_eq!(ids.len(), 108);
+    assert_eq!(deck.iter().filter(|c| c.rank == Rank::Wild).count(), 4);
+    assert_eq!(deck.iter().filter(|c| c.rank == Rank::Wild4).count(), 4);
+    assert_eq!(deck.iter().filter(|c| c.color == Some(Color::Red) && c.rank == Rank::Num(0)).count(), 1);
+    assert_eq!(deck.iter().filter(|c| c.color == Some(Color::Red) && c.rank == Rank::Num(7)).count(), 2);
+}
+
+#[test]
+fn init_filters_gm_and_deals_seven() {
+    let mut seats = players(4);
+    seats.push(RoomPlayer {
+        id: "gm".into(),
+        display_name: "主持".into(),
+        player_type: PlayerType::Gm,
+        seat_no: 9,
+    });
+    let out = UnoGame
+        .init_game(
+            InitGameInput {
+                room_id: "uno".into(),
+                config: default_config(),
+                players: seats,
+                rng_seed: 1,
+            },
+            &mut Seed(1),
+        )
+        .unwrap();
+    let board = Board::decode(out.state.data).unwrap();
+    assert_eq!(board.seats.len(), 4);
+    assert!(board.seats.iter().all(|s| s.hand.len() == 7 || s.hand.len() == 9));
+    let total: usize = board.seats.iter().map(|s| s.hand.len()).sum::<usize>() + board.deck.len() + board.discard.len();
+    assert_eq!(total, 108);
+}
+
+#[test]
+fn init_is_deterministic() {
+    let a = init(3, 7, default_config());
+    let b = init(3, 7, default_config());
+    assert_eq!(a.state.data, b.state.data);
+    assert_eq!(a.events.len(), b.events.len());
+}
+
+#[test]
+fn opponent_cannot_see_private_card_ids() {
+    let out = init(3, 2, default_config());
+    let board = Board::decode(out.state.data.clone()).unwrap();
+    let p1 = board.project(&viewer("p1", ViewerAccess::Player));
+    let p2 = board.project(&viewer("p2", ViewerAccess::Player));
+    let spec = board.project(&viewer("spec", ViewerAccess::Spectator));
+    let p1_ids: Vec<String> = p1.private_state["hand"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["id"].as_str().unwrap().to_string())
+        .collect();
+    let dumped = serde_json::to_string(&p2).unwrap();
+    for id in &p1_ids {
+        assert!(!dumped.contains(id), "对手视图泄露了 {id}");
+    }
+    assert_eq!(spec.private_state, json!({}));
+    assert!(spec.allowed_actions.is_empty());
+    let public = serde_json::to_string(&p1.public_state).unwrap();
+    for id in &p1_ids {
+        assert!(!public.contains(id));
+    }
+}
+
+#[test]
+fn wild_four_requires_no_current_color() {
+    let mut game = Game::start(2, 11, default_config());
+    // 推进到普通出牌阶段。
+    for _ in 0..4 {
+        let board = game.board();
+        if board.stage == Stage::Play {
+            break;
+        }
+        game.step_fallback();
+    }
+    let mut board = game.board();
+    if board.stage != Stage::Play {
+        return;
+    }
+    let who = board.turn;
+    let color = board.color.unwrap_or(Color::Red);
+    // 构造：当前玩家持有同色牌和一张 +4。
+    let wd4 = board.deck.iter().position(|c| c.rank == Rank::Wild4).or_else(|| {
+        board.seats.iter().enumerate().find_map(|(i, s)| {
+            if i == who {
+                None
+            } else {
+                s.hand.iter().position(|c| c.rank == Rank::Wild4).map(|p| p)
+            }
+        })
+    });
+    let _ = wd4;
+    // 直接改手牌做规则断言。
+    let colored = board.seats[who]
+        .hand
+        .iter()
+        .find(|c| c.color == Some(color))
+        .cloned();
+    let four = standard_deck().into_iter().find(|c| c.rank == Rank::Wild4).unwrap();
+    if let Some(keep) = colored {
+        board.seats[who].hand = vec![keep, four.clone()];
+        board.stage = Stage::Play;
+        board.pending_draw = 0;
+        assert!(!board.playable_ids(who).iter().any(|id| id == &four.id));
+        board.seats[who].hand = vec![four.clone()];
+        assert!(board.playable_ids(who).iter().any(|id| id == &four.id));
+    }
+}
+
+#[test]
+fn two_player_reverse_returns_turn() {
+    let mut board = Game::start(2, 5, default_config()).board();
+    board.direction = 1;
+    board.turn = 0;
+    board.stage = Stage::Play;
+    board.pending_draw = 0;
+    board.color = Some(Color::Red);
+    let reverse = crate::cards::Card {
+        id: "rev".into(),
+        color: Some(Color::Red),
+        rank: Rank::Reverse,
+    };
+    board.seats[0].hand = vec![
+        reverse.clone(),
+        crate::cards::Card { id: "n1".into(), color: Some(Color::Blue), rank: Rank::Num(1) },
+        crate::cards::Card { id: "n2".into(), color: Some(Color::Blue), rank: Rank::Num(2) },
+    ];
+    board.discard = vec![crate::cards::Card { id: "top".into(), color: Some(Color::Red), rank: Rank::Num(9) }];
+    let mut events = vec![];
+    let mut rng = Seed(1);
+    board.apply("p1", &act("play", json!({"card_id":"rev"})), &mut rng, &mut events);
+    assert_eq!(board.direction, -1);
+    assert_eq!(board.turn, 0);
+}
+
+#[test]
+fn fallback_finishes_two_and_ten_player_games() {
+    for n in [2u32, 10] {
+        let mut game = Game::start(n, 21 + n as u64, default_config());
+        let mut steps = 0;
+        while game.board().stage != Stage::Over && steps < 800 {
+            assert!(game.step_fallback());
+            steps += 1;
+        }
+        assert_eq!(game.board().stage, Stage::Over, "{n} 人局未能在 {steps} 步内结束");
+        let victory = UnoGame.check_victory(CheckVictoryInput { state: game.state.data.clone() }).unwrap();
+        assert!(victory.is_some());
+    }
+}
+
+#[test]
+fn cannot_draw_when_force_play_and_has_card() {
+    let mut game = Game::start(3, 4, default_config());
+    for _ in 0..3 {
+        if game.board().stage == Stage::Play {
+            break;
+        }
+        game.step_fallback();
+    }
+    let board = game.board();
+    if board.stage != Stage::Play {
+        return;
+    }
+    let who = board.turn;
+    if board.playable_ids(who).is_empty() {
+        return;
+    }
+    let err = board.validate(board.id(who), &act("draw", json!({}))).unwrap_err();
+    assert!(err.contains("必须出牌"));
+}
+
+#[test]
+fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
+    let mut board = Game::start(3, 9, default_config()).board();
+    board.stage = Stage::Play;
+    board.turn = 0;
+    board.color = Some(Color::Blue);
+    board.direction = -1;
+    board.pending_draw = 2;
+    board.seats[0].hand = vec![
+        crate::cards::Card { id: "w1".into(), color: None, rank: Rank::Wild },
+        crate::cards::Card { id: "b9".into(), color: Some(Color::Blue), rank: Rank::Num(9) },
+        crate::cards::Card { id: "r2".into(), color: Some(Color::Red), rank: Rank::Num(2) },
+    ];
+    board.discard = vec![crate::cards::Card { id: "top".into(), color: Some(Color::Blue), rank: Rank::Draw2 }];
+    board.config.stacking = false;
+    board.pending_draw = 0;
+
+    let p1 = board.project(&viewer("p1", ViewerAccess::Player));
+    assert!(
+        !p1.ui_directives.iter().any(|d| matches!(d, UiDirective::SecretDrawer { .. })),
+        "普通玩家不应重复下发 SecretDrawer"
+    );
+    let scene = p1
+        .ui_directives
+        .iter()
+        .find_map(|d| match d {
+            UiDirective::TableScene { zones, .. } => Some(zones),
+            _ => None,
+        })
+        .expect("应包含 TableScene");
+
+    let hand = scene.iter().find(|z| z.id == "hand").unwrap();
+    let assets: Vec<_> = hand.cards.iter().map(|c| c.asset_id.as_str()).collect();
+    assert_eq!(assets, vec!["r_2", "b_9", "wild"], "手牌应按颜色与点数自动理牌");
+
+    let discard = scene.iter().find(|z| z.id == "discard").unwrap();
+    let tok_assets: Vec<_> = discard
+        .tokens
+        .as_ref()
+        .unwrap()
+        .iter()
+        .map(|t| t.asset_id.as_str())
+        .collect();
+    assert_eq!(tok_assets, vec!["tok_blue", "tok_ccw"]);
+
+    let choices = scene.iter().find(|z| z.id == "colors").unwrap();
+    let choice_assets: Vec<_> = choices.cards.iter().map(|c| c.asset_id.as_str()).collect();
+    assert_eq!(choice_assets, vec!["color_red", "color_yellow", "color_green", "color_blue"]);
+
+    let priv_view = board.project(&viewer("gm", ViewerAccess::AuthorizedReplay));
+    assert!(
+        priv_view.ui_directives.iter().any(|d| matches!(d, UiDirective::SecretDrawer { .. })),
+        "授权复盘应保留全局 SecretDrawer"
+    );
+}
+
+#[test]
+fn manual_call_uno_and_catch_uno_work_as_expected() {
+    let mut board = Game::start(3, 15, default_config()).board();
+    board.stage = Stage::Play;
+    board.turn = 0;
+    board.direction = 1;
+    board.color = Some(Color::Red);
+    board.pending_draw = 0;
+    board.vulnerable = None;
+    board.seats[0].uno = false;
+    board.seats[0].hand = vec![
+        crate::cards::Card { id: "r5".into(), color: Some(Color::Red), rank: Rank::Num(5) },
+        crate::cards::Card { id: "b1".into(), color: Some(Color::Blue), rank: Rank::Num(1) },
+    ];
+    board.discard = vec![crate::cards::Card { id: "top".into(), color: Some(Color::Red), rank: Rank::Num(3) }];
+
+    // 场景 1：手牌 2 张忘喊 UNO 直接出牌 -> 开放全桌举报窗口，非下家（p3）也能举报令 p1 罚摸 2 张。
+    let mut events = vec![];
+    let mut rng = Seed(42);
+    board.apply("p1", &act("play", json!({"card_id": "r5"})), &mut rng, &mut events);
+    assert_eq!(board.seats[0].hand.len(), 1);
+    assert!(!board.seats[0].uno);
+    assert_eq!(board.vulnerable, Some(0));
+    assert_eq!(board.floor_mode(), FloorMode::OpenFloor);
+    assert_eq!(board.turn, 1);
+    assert!(board.allowed(0).iter().any(|a| a.action_type == "call_uno"));
+    assert!(board.allowed(1).iter().any(|a| a.action_type == "catch_uno"));
+    assert!(board.allowed(2).iter().any(|a| a.action_type == "catch_uno"));
+
+    // 第 3 席 p3 抢先举报 p1
+    let mut catch_events = vec![];
+    assert!(board.validate("p3", &act("catch_uno", json!({}))).is_ok());
+    board.apply("p3", &act("catch_uno", json!({})), &mut rng, &mut catch_events);
+    assert_eq!(board.seats[0].hand.len(), 3, "被举报后应罚摸 2 张变成 3 张");
+    assert_eq!(board.vulnerable, None);
+    assert_eq!(board.floor_mode(), FloorMode::Sequential);
+    assert_eq!(board.turn, 1, "举报不应消耗当前行动者 p2 的回合");
+
+    // 场景 2：提前手动喊 UNO 后再出倒数第二张牌 -> 安全无漏洞。
+    board.turn = 0;
+    board.color = Some(Color::Red);
+    board.seats[0].uno = false;
+    board.seats[0].hand = vec![
+        crate::cards::Card { id: "r8".into(), color: Some(Color::Red), rank: Rank::Num(8) },
+        crate::cards::Card { id: "g4".into(), color: Some(Color::Green), rank: Rank::Num(4) },
+    ];
+    let mut call_events = vec![];
+    assert!(board.validate("p1", &act("call_uno", json!({}))).is_ok());
+    board.apply("p1", &act("call_uno", json!({})), &mut rng, &mut call_events);
+    assert!(board.seats[0].uno);
+    assert_eq!(board.turn, 0, "提前喊 UNO 不应结束自己回合");
+    board.apply("p1", &act("play", json!({"card_id": "r8"})), &mut rng, &mut call_events);
+    assert_eq!(board.seats[0].hand.len(), 1);
+    assert!(board.seats[0].uno);
+    assert_eq!(board.vulnerable, None, "已手动喊过 UNO 不应被举报");
+    assert_eq!(board.floor_mode(), FloorMode::Sequential);
+}
+
+#[test]
+fn active_turn_is_highlighted_with_phase_label_token_and_dimming() {
+    let mut board = Game::start(3, 19, default_config()).board();
+    board.stage = Stage::Play;
+    board.turn = 1;
+    board.vulnerable = None;
+
+    let view = board.project(&viewer("p1", ViewerAccess::Player));
+    assert_eq!(view.public_state["phase_label"].as_str(), Some("轮到 2 号 出牌"));
+    let seats = view
+        .ui_directives
+        .iter()
+        .find_map(|d| match d {
+            UiDirective::TableScene { seats, .. } => Some(seats),
+            _ => None,
+        })
+        .unwrap();
+    assert!(seats[0].dimmed, "非当前回合席位应柔和暗化");
+    assert!(!seats[1].dimmed, "当前回合席位必须高亮");
+    assert!(seats[2].dimmed, "非当前回合席位应柔和暗化");
+    assert!(
+        seats[1].badges.iter().any(|b| b.label.contains("正在出牌")),
+        "当前回合席位应有醒目出牌徽章"
+    );
+    assert!(
+        seats[1]
+            .tokens
+            .as_ref()
+            .is_some_and(|t| t.iter().any(|tok| tok.asset_id == "tok_turn")),
+        "当前回合席位应挂有 tok_turn 行动令牌"
+    );
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="540" viewBox="0 0 360 540">
+  <defs>
+    <linearGradient id="paper_bk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FCF6E8"/>
+      <stop offset="55%" stop-color="#F5EAD3"/>
+      <stop offset="100%" stop-color="#E7D6B8"/>
+    </linearGradient>
+    <linearGradient id="charcoal_bk" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#352825"/>
+      <stop offset="50%" stop-color="#211817"/>
+      <stop offset="100%" stop-color="#130D0D"/>
+    </linearGradient>
+    <radialGradient id="crimson_bk" cx="0.42" cy="0.35" r="0.72">
+      <stop offset="0%" stop-color="#C93730"/>
+      <stop offset="55%" stop-color="#9A2024"/>
+      <stop offset="100%" stop-color="#611015"/>
+    </radialGradient>
+    <linearGradient id="gold_bk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C88E42"/>
+      <stop offset="30%" stop-color="#FCE3A6"/>
+      <stop offset="58%" stop-color="#D7A154"/>
+      <stop offset="85%" stop-color="#FFF0C4"/>
+      <stop offset="100%" stop-color="#9E6A2D"/>
+    </linearGradient>
+    <pattern id="bk_grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M12 0 L24 12 L12 24 L0 12 Z" fill="none" stroke="#E8C27B" stroke-opacity="0.09" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <!-- 象牙厚纸外卡身 -->
+  <rect x="2" y="2" width="356" height="536" rx="28" fill="url(#paper_bk)" stroke="#735A42" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- 炭黑复古底面 -->
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#charcoal_bk)"/>
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#bk_grid)"/>
+  <!-- 双层烫金复古装饰框 -->
+  <rect x="28" y="28" width="304" height="484" rx="12" fill="none" stroke="url(#gold_bk)" stroke-width="2.2"/>
+  <rect x="36" y="36" width="288" height="468" rx="8" fill="none" stroke="#E8C27B" stroke-opacity="0.42" stroke-width="1.1"/>
+  <!-- 四角烫金小菱花 -->
+  <g fill="#F4D391">
+    <path d="M52 44 L57 52 L52 60 L47 52 Z"/>
+    <path d="M308 44 L313 52 L308 60 L303 52 Z"/>
+    <path d="M52 480 L57 488 L52 496 L47 488 Z"/>
+    <path d="M308 480 L313 488 L308 496 L303 488 Z"/>
+  </g>
+  <!-- 复古深酒红倾斜椭圆 -->
+  <g transform="rotate(-24 180 270)">
+    <ellipse cx="185" cy="277" rx="114" ry="182" fill="#090505" fill-opacity="0.5"/>
+    <ellipse cx="180" cy="270" rx="114" ry="182" fill="url(#crimson_bk)" stroke="url(#gold_bk)" stroke-width="5"/>
+    <ellipse cx="180" cy="270" rx="103" ry="170" fill="none" stroke="#FCE2A4" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="3 6"/>
+  </g>
+  <!-- 烫金立体 UNO 铭文 -->
+  <g transform="rotate(-24 180 270)">
+    <text x="180" y="302" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="96" letter-spacing="3" fill="#2A080A" transform="translate(6 8)">UNO</text>
+    <text x="180" y="302" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="96" letter-spacing="3" fill="url(#gold_bk)" stroke="#3B1012" stroke-width="5" paint-order="stroke">UNO</text>
+  </g>
+</svg>

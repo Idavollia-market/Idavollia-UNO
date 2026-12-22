@@ -1,0 +1,37 @@
+schema_version: "1.2"
+plugin_id: "uno"
+name: "UNO"
+version: "0.1.0"
+engine_api_version: "^2.0"
+author: "插件作者"
+license: "插件代码与原创复古矢量牌面 MIT；UNO 名称与原版规则商标归各自权利人所有"
+description: "2 至 10 人的经典 UNO。按颜色或点数出牌，用功能牌干扰对手，先出完手牌者赢得本局。"
+tags: ["卡牌", "家庭", "UNO"]
+category: "card_board"
+kind: "wasm"
+wasm_entry: "plugin.wasm"
+sandbox_limits:
+  max_memory_mb: 16
+  max_fuel_per_call: 10000000
+players:
+  min: 2
+  max: 10
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: ["sequential", "open_floor"]
+  channels: ["turn", "public"]
+  guest_install_required: false
+  chat_policy:
+    free_channels: ["public"]
+    action_speech: ["play", "draw", "keep", "choose_color", "challenge", "accept", "call_uno", "catch_uno"]
+    max_length: 200
+    ai_replies: true
+permissions:
+  network_access: false
+  filesystem_scope: "plugin_assets_ro"
+integrity:
+  content_sha256: null

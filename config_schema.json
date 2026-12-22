@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["starter", "force_play", "stacking", "challenge_wd4", "score_to_win"],
+  "properties": {
+    "starter": {
+      "title": "先手",
+      "type": "integer",
+      "default": 0,
+      "x-seat": "member",
+      "description": "自动时随机抽取先手。指定玩家换座后仍为先手，离开后恢复自动。"
+    },
+    "force_play": {
+      "title": "有牌必出",
+      "type": "boolean",
+      "default": true,
+      "description": "开启后，只要有合法牌就必须打出，不能主动摸牌。"
+    },
+    "stacking": {
+      "title": "叠加罚牌",
+      "type": "boolean",
+      "default": false,
+      "description": "开启后，面对 +2 可再打 +2，面对 +4 可再打 +4，把罚牌传给下家。"
+    },
+    "challenge_wd4": {
+      "title": "质疑 +4",
+      "type": "boolean",
+      "default": true,
+      "description": "开启后，被 +4 的玩家可以质疑出牌者当时是否还有同色牌。"
+    },
+    "score_to_win": {
+      "title": "获胜分数",
+      "type": "integer",
+      "default": 0,
+      "oneOf": [
+        { "const": 0, "title": "一局定胜负" },
+        { "const": 500, "title": "累计 500 分" }
+      ],
+      "description": "一局定胜负时先出完手牌者获胜。累计 500 分时，每轮赢家收取其余玩家剩余手牌分。"
+    }
+  }
+}
