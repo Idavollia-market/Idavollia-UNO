@@ -345,7 +345,12 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
         .iter()
         .map(|t| t.asset_id.as_str())
         .collect();
-    assert_eq!(tok_assets, vec!["tok_blue", "tok_ccw"]);
+    assert_eq!(tok_assets, vec!["tok_ccw"]);
+
+    let color_zone = scene.iter().find(|z| z.id == "active_color").unwrap();
+    assert_eq!(color_zone.slot, TableSlot::Center);
+    assert_eq!(color_zone.cards[0].asset_id, "color_blue");
+    assert_eq!(color_zone.label, "当前花色 · 蓝色");
 
     let choices = scene.iter().find(|z| z.id == "colors").unwrap();
     let choice_assets: Vec<_> = choices.cards.iter().map(|c| c.asset_id.as_str()).collect();

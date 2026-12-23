@@ -70,15 +70,6 @@ impl Color {
             Color::Blue => "color_blue",
         }
     }
-
-    pub(crate) fn token_asset(self) -> &'static str {
-        match self {
-            Color::Red => "tok_red",
-            Color::Yellow => "tok_yellow",
-            Color::Green => "tok_green",
-            Color::Blue => "tok_blue",
-        }
-    }
 }
 
 /// 牌面点数或功能。

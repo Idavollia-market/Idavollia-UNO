@@ -3,13 +3,13 @@
 use alloc::format;
 use plugin_sdk::{abi::*, CueBuilder, PresentationBuilder};
 
-fn color_token(key: &str) -> &'static str {
+fn color_card_asset(key: &str) -> &'static str {
     match key {
-        "red" => "tok_red",
-        "yellow" => "tok_yellow",
-        "green" => "tok_green",
-        "blue" => "tok_blue",
-        _ => "tok_red",
+        "red" => "color_red",
+        "yellow" => "color_yellow",
+        "green" => "color_green",
+        "blue" => "color_blue",
+        _ => "wild",
     }
 }
 
@@ -124,12 +124,12 @@ pub(crate) fn project(viewer: &ViewerContext, events: &[GameEvent]) -> Option<Pr
                     batch.next_group();
                     batch.push(
                         CueBuilder::new(MotionKind::Highlight)
-                            .to(BoardAnchor::instance("token:color"))
+                            .to(BoardAnchor::instance("indicator:color"))
                             .subject(MotionSubject::asset(
-                                color_token(key),
-                                Some(format!("跟色：{cname}")),
+                                color_card_asset(key),
+                                Some(format!("当前花色：{cname}")),
                             ))
-                            .title(format!("指定{cname}")),
+                            .title(format!("切换为{cname}")),
                     );
                 }
             }

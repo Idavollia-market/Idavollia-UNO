@@ -159,17 +159,9 @@ impl Board {
             .collect()
     }
 
-    /// 弃牌区桌心状态指示物：当前跟色筹码、出牌方向罗盘与累计罚牌警报。
+    /// 弃牌区桌心状态指示物：出牌方向罗盘与累计罚牌警报（当前花色由独立大号展示区呈现）。
     fn center_tokens(&self) -> Vec<TableToken> {
         let mut tokens = vec![];
-        if let Some(color) = self.color {
-            tokens.push(TableToken {
-                instance_id: Some("token:color".into()),
-                asset_id: color.token_asset().into(),
-                label: format!("{}色", color.name()),
-                count: None,
-            });
-        }
         let (dir_asset, dir_label) = if self.direction >= 0 {
             ("tok_cw", "顺时针")
         } else {
@@ -190,6 +182,43 @@ impl Board {
             });
         }
         tokens
+    }
+
+    /// 桌心独立大号「当前花色」展示区，尺寸与桌面主牌一致，一眼看清当前跟色。
+    fn color_indicator_zone(&self) -> TableZone {
+        let (label, card) = match self.color {
+            Some(color) => {
+                let title = format!("当前花色 · {}色", color.name());
+                let card = TableCard {
+                    asset_id: color.choice_asset().into(),
+                    alt: title.clone(),
+                    instance_id: Some("indicator:color".into()),
+                    caption: Some(format!("跟{}色", color.name())),
+                    detail: Some(format!(
+                        "当前必须打出{}色牌、与弃牌顶同点/同符号的牌，或万能牌。",
+                        color.name()
+                    )),
+                    detail_placement: None,
+                    face_down: false,
+                    pick: None,
+                };
+                (title, card)
+            }
+            None => {
+                let card = TableCard {
+                    asset_id: "wild".into(),
+                    alt: "等待指定花色".into(),
+                    instance_id: Some("indicator:color".into()),
+                    caption: Some("待定色".into()),
+                    detail: Some("正在等待玩家指定接下来的跟色。".into()),
+                    detail_placement: None,
+                    face_down: false,
+                    pick: None,
+                };
+                ("当前花色 · 待定".into(), card)
+            }
+        };
+        zone("active_color", TableSlot::Center, &label, vec![card])
     }
 
     fn scene(&self, mine: Option<usize>) -> UiDirective {
@@ -297,7 +326,7 @@ impl Board {
         deck.count = Some(self.deck.len() as u32);
         zones.push(deck);
 
-        // 弃牌区（挂载跟色、方向、罚牌三类复古筹码指示物）
+        // 弃牌区（挂载方向与罚牌指示物）
         let discard_cards = if let Some(top) = self.top() {
             let mut shown = face(top);
             shown.instance_id = Some("discard:top".into());
@@ -309,6 +338,9 @@ impl Board {
         discard.count = Some(self.discard.len() as u32);
         discard.tokens = Some(self.center_tokens());
         zones.push(discard);
+
+        // 桌心大号当前花色标识区
+        zones.push(self.color_indicator_zone());
 
         // 本人手牌（按红→黄→绿→蓝→万能自动理牌）
         if let Some(i) = mine {
