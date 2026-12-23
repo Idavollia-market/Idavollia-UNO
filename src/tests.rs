@@ -302,6 +302,46 @@ fn cannot_draw_when_force_play_and_has_card() {
     assert!(err.contains("必须出牌"));
 }
 
+fn find_table_scene(ui: &[UiDirective]) -> Option<(&[TableSeat], &[TableZone])> {
+    fn walk(node: &LayoutNode) -> Option<(&[TableSeat], &[TableZone])> {
+        match node {
+            LayoutNode::Item {
+                content: StageComponent::TableScene { seats, zones },
+                ..
+            } => Some((seats, zones)),
+            LayoutNode::Row { children, .. } | LayoutNode::Column { children, .. } => {
+                children.iter().find_map(walk)
+            }
+            _ => None,
+        }
+    }
+    ui.iter().find_map(|d| match d {
+        UiDirective::Layout { root } => walk(root),
+        _ => None,
+    })
+}
+
+fn assert_schema_1_3_layout(view: &ProjectedView) {
+    let dumped = serde_json::to_string(view).unwrap();
+    assert!(!dumped.contains("\"center_note\""));
+    assert!(!dumped.contains("\"target_selector\""));
+    assert!(matches!(
+        view.ui_directives.first(),
+        Some(UiDirective::Layout {
+            root: LayoutNode::Item {
+                content: StageComponent::TableScene { .. },
+                ..
+            }
+        })
+    ));
+    let layouts = view
+        .ui_directives
+        .iter()
+        .filter(|d| matches!(d, UiDirective::Layout { .. }))
+        .count();
+    assert_eq!(layouts, 1);
+}
+
 #[test]
 fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
     let mut board = Game::start(3, 9, default_config()).board();
@@ -320,18 +360,12 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
     board.pending_draw = 0;
 
     let p1 = board.project(&viewer("p1", ViewerAccess::Player));
+    assert_schema_1_3_layout(&p1);
     assert!(
         !p1.ui_directives.iter().any(|d| matches!(d, UiDirective::SecretDrawer { .. })),
         "普通玩家不应重复下发 SecretDrawer"
     );
-    let scene = p1
-        .ui_directives
-        .iter()
-        .find_map(|d| match d {
-            UiDirective::TableScene { zones, .. } => Some(zones),
-            _ => None,
-        })
-        .expect("应包含 TableScene");
+    let (_, scene) = find_table_scene(&p1.ui_directives).expect("应包含 TableScene");
 
     let hand = scene.iter().find(|z| z.id == "hand").unwrap();
     let assets: Vec<_> = hand.cards.iter().map(|c| c.asset_id.as_str()).collect();
@@ -429,15 +463,9 @@ fn active_turn_is_highlighted_with_phase_label_token_and_dimming() {
     board.vulnerable = None;
 
     let view = board.project(&viewer("p1", ViewerAccess::Player));
+    assert_schema_1_3_layout(&view);
     assert_eq!(view.public_state["phase_label"].as_str(), Some("轮到 2 号 出牌"));
-    let seats = view
-        .ui_directives
-        .iter()
-        .find_map(|d| match d {
-            UiDirective::TableScene { seats, .. } => Some(seats),
-            _ => None,
-        })
-        .unwrap();
+    let (seats, _) = find_table_scene(&view.ui_directives).unwrap();
     assert!(seats[0].dimmed, "非当前回合席位应柔和暗化");
     assert!(!seats[1].dimmed, "当前回合席位必须高亮");
     assert!(seats[2].dimmed, "非当前回合席位应柔和暗化");
@@ -452,4 +480,34 @@ fn active_turn_is_highlighted_with_phase_label_token_and_dimming() {
             .is_some_and(|t| t.iter().any(|tok| tok.asset_id == "tok_turn")),
         "当前回合席位应挂有 tok_turn 行动令牌"
     );
+}
+
+#[test]
+fn schema_1_3_layout_and_summary_cover_all_stages_and_viewers() {
+    let mut board = Game::start(3, 27, default_config()).board();
+    board.last = "开局发牌完成。".into();
+    for stage in [
+        Stage::ChooseColor,
+        Stage::Play,
+        Stage::AfterDraw,
+        Stage::Challenge,
+        Stage::Over,
+    ] {
+        board.stage = stage;
+        for v in [
+            viewer("p1", ViewerAccess::Player),
+            viewer("p2", ViewerAccess::Player),
+            viewer("spec", ViewerAccess::Spectator),
+            viewer("replay", ViewerAccess::AuthorizedReplay),
+        ] {
+            let projected = board.project(&v);
+            assert_schema_1_3_layout(&projected);
+            assert_eq!(projected.public_state["summary"], json!("开局发牌完成。"));
+            let has_secret = projected
+                .ui_directives
+                .iter()
+                .any(|d| matches!(d, UiDirective::SecretDrawer { .. }));
+            assert_eq!(has_secret, v.access == ViewerAccess::AuthorizedReplay);
+        }
+    }
 }

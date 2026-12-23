@@ -439,23 +439,18 @@ impl Board {
             }
         }
 
-        UiDirective::TableScene {
-            seats,
-            zones,
-            center_note: Some(self.last.clone()),
-        }
+        layout(item(StageComponent::TableScene { seats, zones }))
     }
 
     pub(crate) fn project(&self, viewer: &ViewerContext) -> ProjectedView {
         let mine = self.my_seat(viewer);
-        let mut ui = vec![];
+        let mut ui = vec![self.scene(mine)];
         if mine.is_none() && Self::privileged(viewer) {
             ui.push(UiDirective::SecretDrawer {
                 entries: (0..self.n()).flat_map(|i| self.secrets(i)).collect(),
                 press_to_reveal: false,
             });
         }
-        ui.push(self.scene(mine));
         ProjectedView {
             room_id: self.room.clone(),
             viewer_id: viewer.viewer_id.clone(),

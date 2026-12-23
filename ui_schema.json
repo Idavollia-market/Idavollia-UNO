@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "phase_labels": {
     "choose_color": "选择起始颜色",
     "play": "出牌回合",
@@ -118,8 +118,9 @@
     }
   },
   "components": [
-    { "component": "secret_drawer" },
-    { "component": "table_scene" }
+    { "component": "layout" },
+    { "component": "table_scene" },
+    { "component": "secret_drawer" }
   ],
   "assets": {
     "cover": "assets/cover.webp",
