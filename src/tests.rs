@@ -319,6 +319,7 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
     board.pending_draw = 0;
 
     let p1 = board.project(&viewer("p1", ViewerAccess::Player));
+    assert_schema_1_3_layout(&p1);
     assert!(
         !p1.ui_directives.iter().any(|d| matches!(d, UiDirective::SecretDrawer { .. })),
         "普通玩家不应重复下发 SecretDrawer"
@@ -441,6 +442,7 @@ fn single_round_leaves_turn_and_counts_to_the_table() {
     board.vulnerable = None;
 
     let view = board.project(&viewer("p1", ViewerAccess::Player));
+    assert_schema_1_3_layout(&view);
     assert_eq!(view.public_state["phase_label"].as_str(), Some("轮到 2 号 出牌"));
     let seats = view
         .ui_directives
@@ -553,4 +555,55 @@ fn stage_items(d: &UiDirective) -> Vec<&StageComponent> {
         collect(root, &mut out);
     }
     out
+}
+
+fn assert_schema_1_3_layout(view: &ProjectedView) {
+    let dumped = serde_json::to_string(view).unwrap();
+    assert!(!dumped.contains("\"center_note\""));
+    assert!(!dumped.contains("\"target_selector\""));
+    assert!(matches!(
+        view.ui_directives.first(),
+        Some(UiDirective::Layout {
+            root: LayoutNode::Item {
+                content: StageComponent::TableScene { .. },
+                ..
+            }
+        })
+    ));
+    let layouts = view
+        .ui_directives
+        .iter()
+        .filter(|d| matches!(d, UiDirective::Layout { .. }))
+        .count();
+    assert_eq!(layouts, 1);
+}
+
+#[test]
+fn schema_1_3_layout_and_summary_cover_all_stages_and_viewers() {
+    let mut board = Game::start(3, 27, default_config()).board();
+    board.last = "开局发牌完成。".into();
+    for stage in [
+        Stage::ChooseColor,
+        Stage::Play,
+        Stage::AfterDraw,
+        Stage::Challenge,
+        Stage::Over,
+    ] {
+        board.stage = stage;
+        for v in [
+            viewer("p1", ViewerAccess::Player),
+            viewer("p2", ViewerAccess::Player),
+            viewer("spec", ViewerAccess::Spectator),
+            viewer("replay", ViewerAccess::AuthorizedReplay),
+        ] {
+            let projected = board.project(&v);
+            assert_schema_1_3_layout(&projected);
+            assert_eq!(projected.public_state["summary"], json!("开局发牌完成。"));
+            let has_secret = projected
+                .ui_directives
+                .iter()
+                .any(|d| matches!(d, UiDirective::SecretDrawer { .. }));
+            assert_eq!(has_secret, v.access == ViewerAccess::AuthorizedReplay);
+        }
+    }
 }
