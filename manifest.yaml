@@ -1,7 +1,7 @@
 schema_version: "1.3"
 plugin_id: "uno"
 name: "UNO"
-version: "0.2.0"
+version: "0.3.0"
 engine_api_version: "^2.0"
 author: "AI Tabletop Engine contributors"
 license: "插件代码与原创复古矢量牌面 MIT；UNO 名称与原版规则商标归各自权利人所有"
@@ -33,5 +33,9 @@ capabilities:
 permissions:
   network_access: false
   filesystem_scope: "plugin_assets_ro"
+ui:
+  sandbox_bundle:
+    panels:
+      scoreboard: { entry: ui_bundle/scoreboard.html }
 integrity:
   content_sha256: null

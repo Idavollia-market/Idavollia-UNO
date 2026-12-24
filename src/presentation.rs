@@ -89,7 +89,7 @@ pub(crate) fn project(viewer: &ViewerContext, events: &[GameEvent]) -> Option<Pr
                         .to(BoardAnchor::instance("discard:top"))
                         .subject(subject)
                         .face(CardFace::Up)
-                        .title("出牌"),
+                        .title(event.payload["summary"].as_str().unwrap_or("出牌")),
                 );
             }
             "player_skipped" => {
@@ -185,7 +185,11 @@ pub(crate) fn project(viewer: &ViewerContext, events: &[GameEvent]) -> Option<Pr
                     batch.push(
                         CueBuilder::new(MotionKind::Badge)
                             .to(BoardAnchor::seat(target))
-                            .title("未喊 UNO!"),
+                            .title(if viewer.access == ViewerAccess::Player && viewer.viewer_id == target {
+                                "漏喊 UNO，快补喊！"
+                            } else {
+                                "漏喊 UNO，可举报"
+                            }),
                     );
                 }
             }
@@ -240,18 +244,6 @@ pub(crate) fn project(viewer: &ViewerContext, events: &[GameEvent]) -> Option<Pr
             "turn_changed" => {
                 if let Some(next) = event.payload["next_id"].as_str() {
                     batch.next_group();
-                    if let Some(prev) = event.payload["prev_id"].as_str() {
-                        batch.push(
-                            CueBuilder::new(MotionKind::Move)
-                                .from(BoardAnchor::seat(prev))
-                                .to(BoardAnchor::instance("token:turn"))
-                                .subject(MotionSubject::instance(
-                                    "token:turn",
-                                    Some("tok_turn".into()),
-                                    Some("轮到行动".into()),
-                                )),
-                        );
-                    }
                     batch.push(
                         CueBuilder::new(MotionKind::Speaker)
                             .to(BoardAnchor::seat(next))

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="540" viewBox="0 0 360 540">
+  <defs>
+    <linearGradient id="paper_wild4" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0%" stop-color="#FFEE9C"/>
+      <stop offset="35%" stop-color="#F7AA27"/>
+      <stop offset="65%" stop-color="#FFE372"/>
+      <stop offset="100%" stop-color="#D98A13"/>
+    </linearGradient>
+    <linearGradient id="body_wild4" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#392E2B"/>
+      <stop offset="48%" stop-color="#241C1A"/>
+      <stop offset="100%" stop-color="#140F0E"/>
+    </linearGradient>
+    <radialGradient id="sheen_wild4" cx="0.28" cy="0.22" r="0.72">
+      <stop offset="0%" stop-color="#FFF7E2" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#FFF7E2" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </radialGradient>
+    <linearGradient id="oval_wild4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="65%" stop-color="#F7EEDB"/>
+      <stop offset="100%" stop-color="#EADCC0"/>
+    </linearGradient>
+    <linearGradient id="gold_wild4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C68E45"/>
+      <stop offset="35%" stop-color="#F7DC9F"/>
+      <stop offset="70%" stop-color="#CFA058"/>
+      <stop offset="100%" stop-color="#9E6C30"/>
+    </linearGradient>
+    
+  </defs>
+  <!-- 象牙厚纸外卡身（透明圆角，无白底） -->
+  <rect x="2" y="2" width="356" height="536" rx="28" fill="url(#paper_wild4)" stroke="#735A42" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- 彩色/炭黑内卡面 -->
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#body_wild4)"/>
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#sheen_wild4)"/>
+  <!-- 复古内细框与四角星点 -->
+  <rect x="27" y="27" width="306" height="486" rx="12" fill="none" stroke="#E8C27B" stroke-opacity="0.52" stroke-width="1.6"/>
+  <circle cx="38" cy="38" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="322" cy="38" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="38" cy="502" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="322" cy="502" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <!-- 复古斜椭圆中心底板 -->
+  <g transform="rotate(-24 180 270)">
+    <ellipse cx="184" cy="276" rx="116" ry="184" fill="#120A08" fill-opacity="0.22"/>
+    <ellipse cx="180" cy="270" rx="116" ry="184" fill="url(#oval_wild4)" stroke="#DFB76E" stroke-width="3.2"/>
+    <ellipse cx="180" cy="270" rx="108" ry="175" fill="none" stroke="#241C1A" stroke-opacity="0.16" stroke-width="1.4"/>
+  </g>
+  
+    <g>
+      <text x="72" y="82" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#090606" fill-opacity="0.65" transform="translate(2.5 3.5)">+4</text>
+      <text x="72" y="82" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#F7DC9F" stroke="#090606" stroke-width="1.8" paint-order="stroke">+4</text>
+      
+    </g><g transform="rotate(180 180 270)">
+      <text x="72" y="82" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#090606" fill-opacity="0.65" transform="translate(2.5 3.5)">+4</text>
+      <text x="72" y="82" text-anchor="middle" font-family="'Arial Black', 'Segoe UI Black', 'Trebuchet MS', sans-serif" font-weight="900" font-style="italic" font-size="38" fill="#F7DC9F" stroke="#090606" stroke-width="1.8" paint-order="stroke">+4</text>
+      
+    </g>
+    
+        <g transform="translate(128 312) rotate(-16)">
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#120A08" fill-opacity="0.45" transform="translate(6 8)"/>
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#FAF2E1" stroke="#241C1A" stroke-width="3"/>
+          <rect x="-28" y="-48" width="56" height="96" rx="7" fill="#C4352B"/>
+          <rect x="-22" y="-42" width="44" height="84" rx="4" fill="none" stroke="#FFF6E0" stroke-opacity="0.4" stroke-width="1.4"/>
+        </g>
+        
+        <g transform="translate(164 246) rotate(-6)">
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#120A08" fill-opacity="0.45" transform="translate(6 8)"/>
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#FAF2E1" stroke="#241C1A" stroke-width="3"/>
+          <rect x="-28" y="-48" width="56" height="96" rx="7" fill="#265E98"/>
+          <rect x="-22" y="-42" width="44" height="84" rx="4" fill="none" stroke="#FFF6E0" stroke-opacity="0.4" stroke-width="1.4"/>
+        </g>
+        
+        <g transform="translate(196 296) rotate(6)">
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#120A08" fill-opacity="0.45" transform="translate(6 8)"/>
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#FAF2E1" stroke="#241C1A" stroke-width="3"/>
+          <rect x="-28" y="-48" width="56" height="96" rx="7" fill="#DB9821"/>
+          <rect x="-22" y="-42" width="44" height="84" rx="4" fill="none" stroke="#FFF6E0" stroke-opacity="0.4" stroke-width="1.4"/>
+        </g>
+        
+        <g transform="translate(232 232) rotate(16)">
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#120A08" fill-opacity="0.45" transform="translate(6 8)"/>
+          <rect x="-36" y="-56" width="72" height="112" rx="11" fill="#FAF2E1" stroke="#241C1A" stroke-width="3"/>
+          <rect x="-28" y="-48" width="56" height="96" rx="7" fill="#2A7A4C"/>
+          <rect x="-22" y="-42" width="44" height="84" rx="4" fill="none" stroke="#FFF6E0" stroke-opacity="0.4" stroke-width="1.4"/>
+        </g>
+        
+    
+  <rect x="16" y="16" width="328" height="508" rx="20" fill="none" stroke="#72400E" stroke-width="4"/>
+  <rect x="4" y="4" width="352" height="532" rx="26" fill="none" stroke="#FFF3B0" stroke-width="4"/>
+</svg>
