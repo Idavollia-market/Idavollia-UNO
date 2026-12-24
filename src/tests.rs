@@ -306,7 +306,7 @@ fn find_table_scene(ui: &[UiDirective]) -> Option<(&[TableSeat], &[TableZone])> 
     fn walk(node: &LayoutNode) -> Option<(&[TableSeat], &[TableZone])> {
         match node {
             LayoutNode::Item {
-                content: StageComponent::TableScene { seats, zones },
+                content: StageComponent::TableScene { seats, zones, .. },
                 ..
             } => Some((seats, zones)),
             LayoutNode::Row { children, .. } | LayoutNode::Column { children, .. } => {

@@ -16,7 +16,7 @@ fn face(card: &Card) -> TableCard {
         detail: Some(card.detail()),
         detail_placement: None,
         face_down: false,
-        pick: None,
+        value: None,
     }
 }
 
@@ -29,7 +29,7 @@ fn back_card() -> TableCard {
         detail: None,
         detail_placement: None,
         face_down: true,
-        pick: None,
+        value: None,
     }
 }
 
@@ -41,9 +41,6 @@ fn zone(id: &str, slot: TableSlot, label: &str, cards: Vec<TableCard>) -> TableZ
         cards,
         tokens: None,
         count: None,
-        order_field: None,
-        when_field: None,
-        drops: None,
     }
 }
 
@@ -200,7 +197,7 @@ impl Board {
                     )),
                     detail_placement: None,
                     face_down: false,
-                    pick: None,
+                    value: None,
                 };
                 (title, card)
             }
@@ -213,7 +210,7 @@ impl Board {
                     detail: Some("正在等待玩家指定接下来的跟色。".into()),
                     detail_placement: None,
                     face_down: false,
-                    pick: None,
+                    value: None,
                 };
                 ("当前花色 · 待定".into(), card)
             }
@@ -343,6 +340,7 @@ impl Board {
         zones.push(self.color_indicator_zone());
 
         // 本人手牌（按红→黄→绿→蓝→万能自动理牌）
+        let mut actions = Vec::new();
         if let Some(i) = mine {
             let playable = if active == Some(i) {
                 self.playable_ids(i)
@@ -357,6 +355,7 @@ impl Board {
             let need_uno_hint = self.can_precall_uno(i);
             let mut ordered: Vec<&Card> = self.seats[i].hand.iter().collect();
             ordered.sort_by_key(|c| (c.sort_key(), c.id.as_str()));
+            let mut bindings = Vec::new();
             let hand: Vec<_> = ordered
                 .into_iter()
                 .map(|c| {
@@ -375,21 +374,9 @@ impl Board {
                         } else {
                             None
                         };
-                        card.pick = Some(TablePick {
-                            action_type: "play".into(),
-                            field: "card_id".into(),
-                            value: json!(c.id),
-                            requires: if c.rank.is_wild() {
-                                vec!["color".into()]
-                            } else {
-                                vec![]
-                            },
-                            target_ids: vec![],
-                            primary: true,
-                            await_drop: None,
-                            hint,
-                            confirm: Some(true),
-                        });
+                        bindings.push(TableBinding { hint, ..TableBinding::new(TableSource::Card {
+                            zone: Some("hand".into()), seat: None, id: Some(c.id.clone())
+                        }).with("card_id", TableInputValue::ObjectId) });
                     }
                     card
                 })
@@ -414,32 +401,21 @@ impl Board {
                         detail: Some(format!("将当前跟色切换为{}色。", color.name())),
                         detail_placement: None,
                         face_down: false,
-                        pick: Some(TablePick {
-                            action_type: if self.stage == Stage::ChooseColor {
-                                "choose_color".into()
-                            } else {
-                                "play".into()
-                            },
-                            field: "color".into(),
-                            value: json!(color.key()),
-                            requires: vec![],
-                            target_ids: vec![],
-                            primary: self.stage == Stage::ChooseColor,
-                            await_drop: None,
-                            hint: None,
-                            confirm: Some(true),
-                        }),
+                        value: Some(json!(color.key())),
                     })
                     .collect();
-                let mut choices = zone("colors", TableSlot::Choices, "选择跟色", cards);
-                if self.stage != Stage::ChooseColor {
-                    choices.when_field = Some("color".into());
+                if active == Some(i) {
+                    bindings.push(TableBinding::choices("colors", "color"));
                 }
-                zones.push(choices);
+                zones.push(zone("colors", TableSlot::Choices, "选择跟色", cards));
+            }
+            if !bindings.is_empty() {
+                let kind = if self.stage == Stage::ChooseColor { "choose_color" } else { "play" };
+                actions.push(TableAction::new(kind, bindings));
             }
         }
 
-        layout(item(StageComponent::TableScene { seats, zones }))
+        layout(item(StageComponent::TableScene { seats, zones, actions }))
     }
 
     pub(crate) fn project(&self, viewer: &ViewerContext) -> ProjectedView {
