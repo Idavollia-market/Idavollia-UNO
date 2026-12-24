@@ -1,0 +1,33 @@
+/* 右栏给宿主工具条留位。窄屏堆叠后，积分榜在牌桌下方横向排列。 */
+:root {
+  color-scheme: dark;
+  --gold: #eac17d;
+  --line: #eac17d38;
+  color: #fff0d6;
+  font: 14px/1.45 "Microsoft YaHei UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+}
+* { box-sizing: border-box }
+body { margin: 0; padding-top: max(64px, calc(52px + env(safe-area-inset-top))) }
+main {
+  border: 1px solid #765138;
+  border-radius: 14px;
+  padding: 14px 14px 8px;
+  background: radial-gradient(ellipse at top left, #53232a, transparent 65%), #240e12;
+}
+header, li { display: flex; align-items: center }
+header { justify-content: space-between; gap: 8px; padding: 0 2px 12px; border-bottom: 1px solid var(--line) }
+h1 { margin: 0; font: 700 19px/1.4 STZhongsong, SimSun, serif; color: var(--gold); letter-spacing: .06em }
+#goal { color: #e0c7ab; font-size: 12px }
+ol { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 204px), 1fr)); column-gap: 22px }
+li { min-width: 0; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 8px; padding: 10px 0 }
+li span { font-size: 12px; color: #debc9b; text-align: center; border: 1px solid var(--line); border-radius: 50% }
+b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+strong { color: var(--gold); font-size: 14px }
+.leader span, .winner span { background: var(--gold); color: #34151a; font-weight: 700 }
+.winner b { color: var(--gold); font-weight: 700 }
+progress { grid-column: 2 / -1; width: 100%; height: 4px; border: none; border-radius: 4px; overflow: hidden; background: #fff0d618; accent-color: var(--gold) }
+progress::-webkit-progress-bar { background: #fff0d618 }
+progress::-webkit-progress-value { background: linear-gradient(90deg, #b77e40, #f3cd8f); border-radius: 4px }
+@media (min-width: 289px) { body { padding-top: 0 } }

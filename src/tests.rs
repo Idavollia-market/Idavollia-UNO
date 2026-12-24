@@ -309,7 +309,6 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
     board.turn = 0;
     board.color = Some(Color::Blue);
     board.direction = -1;
-    board.pending_draw = 2;
     board.seats[0].hand = vec![
         crate::cards::Card { id: "w1".into(), color: None, rank: Rank::Wild },
         crate::cards::Card { id: "b9".into(), color: Some(Color::Blue), rank: Rank::Num(9) },
@@ -327,15 +326,16 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
     let scene = p1
         .ui_directives
         .iter()
+        .flat_map(stage_items)
         .find_map(|d| match d {
-            UiDirective::TableScene { zones, .. } => Some(zones),
+            StageComponent::TableScene { zones, .. } => Some(zones),
             _ => None,
         })
         .expect("应包含 TableScene");
 
     let hand = scene.iter().find(|z| z.id == "hand").unwrap();
     let assets: Vec<_> = hand.cards.iter().map(|c| c.asset_id.as_str()).collect();
-    assert_eq!(assets, vec!["r_2", "b_9", "wild"], "手牌应按颜色与点数自动理牌");
+    assert_eq!(assets, vec!["r_2", "play_b_9", "play_wild"], "仅可出牌带金边，理牌顺序保持不变");
 
     let discard = scene.iter().find(|z| z.id == "discard").unwrap();
     let tok_assets: Vec<_> = discard
@@ -345,12 +345,16 @@ fn table_scene_has_sorted_hand_tokens_and_dedicated_color_choices() {
         .iter()
         .map(|t| t.asset_id.as_str())
         .collect();
-    assert_eq!(tok_assets, vec!["tok_ccw"]);
-
-    let color_zone = scene.iter().find(|z| z.id == "active_color").unwrap();
-    assert_eq!(color_zone.slot, TableSlot::Center);
-    assert_eq!(color_zone.cards[0].asset_id, "color_blue");
-    assert_eq!(color_zone.label, "当前花色 · 蓝色");
+    assert_eq!(tok_assets, vec!["tok_ccw", "tok_blue"]);
+    assert!(!scene.iter().any(|z| z.id == "active_color"));
+    assert_eq!(discard.cards[0].asset_id, "b_draw2");
+    assert!(hand.cards[0].pick.is_none());
+    assert!(hand.cards[0].caption.is_none());
+    for card in &hand.cards[1..] {
+        assert_eq!(card.caption.as_deref(), Some("▲"));
+        assert!(!card.alt.contains("可出"));
+        assert_eq!(card.pick.as_ref().unwrap().action_type, "play");
+    }
 
     let choices = scene.iter().find(|z| z.id == "colors").unwrap();
     let choice_assets: Vec<_> = choices.cards.iter().map(|c| c.asset_id.as_str()).collect();
@@ -391,6 +395,14 @@ fn manual_call_uno_and_catch_uno_work_as_expected() {
     assert!(board.allowed(0).iter().any(|a| a.action_type == "call_uno"));
     assert!(board.allowed(1).iter().any(|a| a.action_type == "catch_uno"));
     assert!(board.allowed(2).iter().any(|a| a.action_type == "catch_uno"));
+    for (id, label) in [("p1", "快补喊 UNO"), ("p3", "漏喊 UNO")] {
+        let view = board.project(&viewer(id, ViewerAccess::Player));
+        let items = view.ui_directives.iter().flat_map(stage_items);
+        assert!(items.into_iter().any(|item| matches!(
+            item, StageComponent::TableScene { seats, .. }
+                if seats[0].badges.iter().any(|badge| badge.label == label)
+        )));
+    }
 
     // 第 3 席 p3 抢先举报 p1
     let mut catch_events = vec![];
@@ -422,7 +434,7 @@ fn manual_call_uno_and_catch_uno_work_as_expected() {
 }
 
 #[test]
-fn active_turn_is_highlighted_with_phase_label_token_and_dimming() {
+fn single_round_leaves_turn_and_counts_to_the_table() {
     let mut board = Game::start(3, 19, default_config()).board();
     board.stage = Stage::Play;
     board.turn = 1;
@@ -433,23 +445,112 @@ fn active_turn_is_highlighted_with_phase_label_token_and_dimming() {
     let seats = view
         .ui_directives
         .iter()
+        .flat_map(stage_items)
         .find_map(|d| match d {
-            UiDirective::TableScene { seats, .. } => Some(seats),
+            StageComponent::TableScene { seats, .. } => Some(seats),
             _ => None,
         })
         .unwrap();
-    assert!(seats[0].dimmed, "非当前回合席位应柔和暗化");
-    assert!(!seats[1].dimmed, "当前回合席位必须高亮");
-    assert!(seats[2].dimmed, "非当前回合席位应柔和暗化");
-    assert!(
-        seats[1].badges.iter().any(|b| b.label.contains("正在出牌")),
-        "当前回合席位应有醒目出牌徽章"
-    );
-    assert!(
-        seats[1]
-            .tokens
-            .as_ref()
-            .is_some_and(|t| t.iter().any(|tok| tok.asset_id == "tok_turn")),
-        "当前回合席位应挂有 tok_turn 行动令牌"
-    );
+    assert_eq!(view.active_speaker_id.as_deref(), Some("p2"));
+    assert_eq!(view.ui_directives.iter().flat_map(stage_items).count(), 1);
+    assert!(seats.iter().all(|s| !s.dimmed && s.status.is_empty()));
+    assert!(seats[1].tokens.is_none() && seats[1].badges.is_empty());
+    assert_eq!(seats[1].concealed, board.seats[1].hand.len() as u32);
+}
+
+fn table_zones(view: &ProjectedView) -> &[TableZone] {
+    view.ui_directives.iter().flat_map(stage_items).find_map(|item| match item {
+        StageComponent::TableScene { zones, .. } => Some(zones.as_slice()),
+        _ => None,
+    }).unwrap()
+}
+
+#[test]
+fn wild_color_choices_are_private_and_selected_color_is_public() {
+    let mut board = Game::start(2, 15, default_config()).board();
+    board.stage = Stage::ChooseColor;
+    board.turn = 0;
+    board.color = None;
+    board.discard = vec![crate::cards::Card { id: "top".into(), color: None, rank: Rank::Wild }];
+    for id in ["p1", "p2"] {
+        let view = board.project(&viewer(id, ViewerAccess::Player));
+        let zones = table_zones(&view);
+        assert!(!zones.iter().any(|z| z.id == "active_color"));
+        assert_eq!(zones.iter().any(|z| z.id == "colors"), id == "p1");
+    }
+    board.apply("p1", &act("choose_color", json!({"color":"blue"})), &mut Seed(8), &mut vec![]);
+    for id in ["p1", "p2"] {
+        let view = board.project(&viewer(id, ViewerAccess::Player));
+        let zones = table_zones(&view);
+        let color = zones.iter().find(|z| z.id == "active_color").unwrap();
+        assert_eq!(color.cards[0].asset_id, "color_blue");
+        assert_eq!(color.cards[0].instance_id.as_deref(), Some("indicator:color"));
+        assert!(color.cards[0].pick.is_none());
+        assert_eq!(zones.iter().find(|z| z.id == "discard").unwrap().tokens.as_ref().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn scoreboard_only_in_points_mode_with_native_score_fallback() {
+    for n in [2, 10] {
+        let mut config = default_config();
+        config["score_to_win"] = json!(500);
+        let mut board = Game::start(n, 19, config).board();
+        board.seats[0].score = 143;
+        let view = board.project(&viewer("p1", ViewerAccess::Player));
+        let items: Vec<_> = view.ui_directives.iter().flat_map(stage_items).collect();
+        assert_eq!(items.len(), 2);
+        assert!(matches!(items[0], StageComponent::TableScene { seats, .. } if seats[0].status == "143 分"));
+        assert!(matches!(items[1], StageComponent::NamedSandboxPanel { panel_id } if panel_id == "scoreboard"));
+        assert_eq!(view.public_state["seats"][0]["score"], 143);
+    }
+}
+
+#[test]
+fn only_just_drawn_card_is_marked_after_draw() {
+    let mut board = Game::start(2, 15, default_config()).board();
+    board.stage = Stage::AfterDraw;
+    board.turn = 0;
+    board.color = Some(Color::Blue);
+    board.drawn = Some("new".into());
+    board.seats[0].hand = ["old", "new"].map(|id| crate::cards::Card {
+        id: id.into(), color: Some(Color::Blue), rank: Rank::Num(9),
+    }).to_vec();
+    for id in ["p1", "p2"] {
+        let view = board.project(&viewer(id, ViewerAccess::Player));
+        let hand = table_zones(&view).iter().find(|z| z.id == "hand").unwrap();
+        for card in &hand.cards {
+            let drawn = card.instance_id.as_deref() == Some("new");
+            assert_eq!(card.pick.is_some(), drawn);
+            assert_eq!(card.asset_id.starts_with("play_"), drawn);
+            assert_eq!(card.caption.as_deref(), drawn.then_some("刚摸到"));
+        }
+    }
+}
+
+#[test]
+fn every_hand_face_has_a_registered_playable_variant() {
+    let schema: Value = serde_json::from_str(include_str!("../ui_schema.json")).unwrap();
+    for card in standard_deck() {
+        let key = format!("play_{}", card.asset());
+        let path = schema["assets"]["images"][&key].as_str().expect("缺少可出牌素材声明");
+        assert!(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path).is_file(), "{key}");
+    }
+}
+
+// 沿布局树读取真实组件，检验各视角的手牌、点选及具名面板。
+fn stage_items(d: &UiDirective) -> Vec<&StageComponent> {
+    fn collect<'a>(node: &'a LayoutNode, out: &mut Vec<&'a StageComponent>) {
+        match node {
+            LayoutNode::Item { content, .. } => out.push(content),
+            LayoutNode::Row { children, .. } | LayoutNode::Column { children, .. } => {
+                for child in children { collect(child, out); }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    if let UiDirective::Layout { root } = d {
+        collect(root, &mut out);
+    }
+    out
 }

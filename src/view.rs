@@ -65,13 +65,18 @@ impl Board {
         )
     }
 
-    /// 顶栏动态阶段标题：把“轮到谁行动”与“未喊 UNO 可举报”直接放到最显眼的标题位。
+    /// 顶栏提示当前决策、罚牌风险和漏喊窗口。
     fn dynamic_phase_label(&self) -> String {
         let base = match (self.stage, self.active()) {
-            (Stage::Over, _) => "终局结算".into(),
+            (Stage::Over, _) => self.last.clone(),
             (Stage::ChooseColor, Some(i)) => format!("轮到 {} 指定开局颜色", self.name(i)),
             (Stage::AfterDraw, Some(i)) => format!("轮到 {} 决定是否打出摸到的牌", self.name(i)),
-            (Stage::Challenge, Some(i)) => format!("轮到 {} 决定是否质疑 +4", self.name(i)),
+            (Stage::Challenge, Some(i)) => {
+                format!("{} 接受 +4 或质疑 · 质疑失败摸 6 张", self.name(i))
+            }
+            (Stage::Play, Some(i)) if self.pending_draw > 0 => {
+                format!("{} 面临累计罚牌 +{}", self.name(i), self.pending_draw)
+            }
             (Stage::Play, Some(i)) => format!("轮到 {} 出牌", self.name(i)),
             _ => "出牌回合".into(),
         };
@@ -159,7 +164,7 @@ impl Board {
             .collect()
     }
 
-    /// 弃牌区桌心状态指示物：出牌方向罗盘与累计罚牌警报（当前花色由独立大号展示区呈现）。
+    /// 普通牌直接展示跟色，万能牌在独立区域展示玩家指定的颜色。
     fn center_tokens(&self) -> Vec<TableToken> {
         let mut tokens = vec![];
         let (dir_asset, dir_label) = if self.direction >= 0 {
@@ -173,6 +178,14 @@ impl Board {
             label: dir_label.into(),
             count: None,
         });
+        if let Some(color) = self.top().and_then(|card| card.color) {
+            tokens.push(TableToken {
+                instance_id: Some("indicator:color".into()),
+                asset_id: format!("tok_{}", color.key()),
+                label: format!("跟{}色", color.name()),
+                count: None,
+            });
+        }
         if self.pending_draw > 0 {
             tokens.push(TableToken {
                 instance_id: Some("token:penalty".into()),
@@ -184,44 +197,23 @@ impl Board {
         tokens
     }
 
-    /// 桌心独立大号「当前花色」展示区，尺寸与桌面主牌一致，一眼看清当前跟色。
-    fn color_indicator_zone(&self) -> TableZone {
-        let (label, card) = match self.color {
-            Some(color) => {
-                let title = format!("当前花色 · {}色", color.name());
-                let card = TableCard {
-                    asset_id: color.choice_asset().into(),
-                    alt: title.clone(),
-                    instance_id: Some("indicator:color".into()),
-                    caption: Some(format!("跟{}色", color.name())),
-                    detail: Some(format!(
-                        "当前必须打出{}色牌、与弃牌顶同点/同符号的牌，或万能牌。",
-                        color.name()
-                    )),
-                    detail_placement: None,
-                    face_down: false,
-                    pick: None,
-                };
-                (title, card)
-            }
-            None => {
-                let card = TableCard {
-                    asset_id: "wild".into(),
-                    alt: "等待指定花色".into(),
-                    instance_id: Some("indicator:color".into()),
-                    caption: Some("待定色".into()),
-                    detail: Some("正在等待玩家指定接下来的跟色。".into()),
-                    detail_placement: None,
-                    face_down: false,
-                    pick: None,
-                };
-                ("当前花色 · 待定".into(), card)
-            }
+    /// 万能牌的实际跟色与弃牌图案不同，保留选色演出的目标。
+    fn color_indicator_zone(color: Color) -> TableZone {
+        let title = format!("跟{}色", color.name());
+        let card = TableCard {
+            asset_id: color.choice_asset().into(),
+            alt: title.clone(),
+            instance_id: Some("indicator:color".into()),
+            caption: None,
+            detail: Some(format!("万能牌已指定{}色。", color.name())),
+            detail_placement: None,
+            face_down: false,
+            pick: None,
         };
-        zone("active_color", TableSlot::Center, &label, vec![card])
+        zone("active_color", TableSlot::Center, &title, vec![card])
     }
 
-    fn scene(&self, mine: Option<usize>) -> UiDirective {
+    fn scene(&self, mine: Option<usize>) -> StageComponent {
         let active = self.active();
         let seats = self
             .seats
@@ -231,44 +223,25 @@ impl Board {
                 let is_active = active == Some(i);
                 let is_vuln = self.vulnerable == Some(i);
                 let mut badges = vec![];
-                let mut seat_tokens = vec![];
-
-                // 强提示：当前行动席位带醒目徽章与暖金回合令牌。
-                if is_active {
-                    let turn_label = match self.stage {
-                        Stage::ChooseColor => "▶ 选色中",
-                        Stage::Challenge => "▶ 决定质疑",
-                        Stage::AfterDraw => "▶ 摸牌决策",
-                        _ => "▶ 正在出牌",
-                    };
-                    badges.push(TableBadge {
-                        label: turn_label.into(),
-                        tone: BadgeTone::Accent,
-                    });
-                    seat_tokens.push(TableToken {
-                        instance_id: Some("token:turn".into()),
-                        asset_id: "tok_turn".into(),
-                        label: "当前行动回合".into(),
-                        count: None,
-                    });
-                }
-
-                // UNO 状态区分：未喊可举报（红标 + 警示令牌）vs 已手动喊过 UNO（绿标安全）。
+                // 头像的行动边框和牌数由宿主提供，徽章仅提示额外状态。
                 if is_vuln {
                     badges.push(TableBadge {
-                        label: "未喊 UNO!".into(),
+                        label: if Some(i) == mine { "快补喊 UNO" } else { "漏喊 UNO" }.into(),
                         tone: BadgeTone::Danger,
                     });
-                    seat_tokens.push(TableToken {
-                        instance_id: Some("token:alert".into()),
-                        asset_id: "tok_alert".into(),
-                        label: "未喊 UNO，可举报罚摸 2 张".into(),
-                        count: None,
-                    });
-                } else if s.uno && s.hand.len() <= 2 {
+                } else if self.stage != Stage::Over && s.uno && (1..=2).contains(&s.hand.len()) {
                     badges.push(TableBadge {
                         label: "UNO!".into(),
                         tone: BadgeTone::Success,
+                    });
+                } else if self.stage != Stage::Over && s.hand.len() == 2 {
+                    badges.push(TableBadge {
+                        label: if Some(i) == mine && self.can_precall_uno(i) {
+                            "记得喊 UNO".into()
+                        } else {
+                            "剩 2 张".into()
+                        },
+                        tone: BadgeTone::Accent,
                     });
                 }
 
@@ -296,23 +269,21 @@ impl Board {
                 }
 
                 let concealed = if Some(i) == mine { 0 } else { s.hand.len() as u32 };
-                // 柔和暗化非焦点席位，让“轮到谁出牌”与“未喊 UNO”一眼聚焦。
-                let dimmed = self.stage != Stage::Over && !is_active && !is_vuln;
 
                 TableSeat {
                     actor_id: self.id(i).into(),
                     status: if self.config.score_to_win == 0 {
-                        format!("{} 张", s.hand.len())
+                        String::new()
                     } else {
                         format!("{} 分", s.score)
                     },
                     badges,
-                    dimmed,
+                    dimmed: false,
                     concealed,
                     shown: vec![],
                     back_asset: (concealed > 0).then(|| "back".into()),
                     token_asset: None,
-                    tokens: (!seat_tokens.is_empty()).then_some(seat_tokens),
+                    tokens: None,
                 }
             })
             .collect();
@@ -334,13 +305,22 @@ impl Board {
         } else {
             vec![]
         };
-        let mut discard = zone("discard", TableSlot::Center, "弃牌区", discard_cards);
+        let label = if self.stage == Stage::ChooseColor {
+            "等待选色"
+        } else {
+            "弃牌区"
+        };
+        let mut discard = zone("discard", TableSlot::Center, label, discard_cards);
         discard.count = Some(self.discard.len() as u32);
         discard.tokens = Some(self.center_tokens());
         zones.push(discard);
 
-        // 桌心大号当前花色标识区
-        zones.push(self.color_indicator_zone());
+        // 开局待定色时只展示弃牌和候选色，避免重复显示两张万能牌。
+        if self.top().is_some_and(|card| card.rank.is_wild()) {
+            if let Some(color) = self.color {
+                zones.push(Self::color_indicator_zone(color));
+            }
+        }
 
         // 本人手牌（按红→黄→绿→蓝→万能自动理牌）
         if let Some(i) = mine {
@@ -362,10 +342,14 @@ impl Board {
                 .map(|c| {
                     let mut card = face(c);
                     card.instance_id = Some(c.id.clone());
-                    if drawn_id == Some(c.id.as_str()) {
-                        card.caption = Some("刚摸到".into());
-                    }
                     if playable.iter().any(|id| id == &c.id) {
+                        // 金边仅用于本席可出的手牌，弃牌和飞牌仍用原牌面。
+                        card.asset_id = format!("play_{}", card.asset_id);
+                        card.caption = Some(if drawn_id == Some(c.id.as_str()) {
+                            "刚摸到".into()
+                        } else {
+                            "▲".into()
+                        });
                         let hint = if c.rank.is_wild() && need_uno_hint {
                             Some("请选择接下来的跟色（剩 2 张记得先点「喊 UNO！」）。".into())
                         } else if c.rank.is_wild() {
@@ -402,7 +386,7 @@ impl Board {
             if playable
                 .iter()
                 .any(|id| self.find_card(i, id).is_some_and(|c| c.rank.is_wild()))
-                || self.stage == Stage::ChooseColor
+                || (active == Some(i) && self.stage == Stage::ChooseColor)
             {
                 let cards = Color::ALL
                     .into_iter()
@@ -439,10 +423,9 @@ impl Board {
             }
         }
 
-        UiDirective::TableScene {
+        StageComponent::TableScene {
             seats,
             zones,
-            center_note: Some(self.last.clone()),
         }
     }
 
@@ -455,7 +438,23 @@ impl Board {
                 press_to_reveal: false,
             });
         }
-        ui.push(self.scene(mine));
+        // 单局牌桌占满舞台。积分榜只读公开分数，窄窗口下自动排到桌面下方。
+        let table = item(self.scene(mine)).key("table").height(vh(92));
+        let root = if self.config.score_to_win == 0 {
+            table
+        } else {
+            let scoreboard = item(StageComponent::NamedSandboxPanel {
+                panel_id: "scoreboard".into(),
+            })
+            .key("scoreboard")
+            .min_width(236)
+            .max_width(288)
+            .width(fr(1));
+            row([table.min_width(720).width(fr(4)), scoreboard])
+                .collapse(Collapse::Stack)
+                .gap(GapToken::Md)
+        };
+        ui.insert(0, layout(root));
         ProjectedView {
             room_id: self.room.clone(),
             viewer_id: viewer.viewer_id.clone(),

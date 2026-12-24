@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="540" viewBox="0 0 360 540">
+  <defs>
+    <linearGradient id="paper_wild" x1="0" y1="0" x2="0.45" y2="1">
+      <stop offset="0%" stop-color="#FFEE9C"/>
+      <stop offset="35%" stop-color="#F7AA27"/>
+      <stop offset="65%" stop-color="#FFE372"/>
+      <stop offset="100%" stop-color="#D98A13"/>
+    </linearGradient>
+    <linearGradient id="body_wild" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#392E2B"/>
+      <stop offset="48%" stop-color="#241C1A"/>
+      <stop offset="100%" stop-color="#140F0E"/>
+    </linearGradient>
+    <radialGradient id="sheen_wild" cx="0.28" cy="0.22" r="0.72">
+      <stop offset="0%" stop-color="#FFF7E2" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#FFF7E2" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </radialGradient>
+    <linearGradient id="oval_wild" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="65%" stop-color="#F7EEDB"/>
+      <stop offset="100%" stop-color="#EADCC0"/>
+    </linearGradient>
+    <linearGradient id="gold_wild" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C68E45"/>
+      <stop offset="35%" stop-color="#F7DC9F"/>
+      <stop offset="70%" stop-color="#CFA058"/>
+      <stop offset="100%" stop-color="#9E6C30"/>
+    </linearGradient>
+    
+    <clipPath id="wildOvalClip">
+      <ellipse cx="180" cy="270" rx="108" ry="174"/>
+    </clipPath>
+    
+  </defs>
+  <!-- 象牙厚纸外卡身（透明圆角，无白底） -->
+  <rect x="2" y="2" width="356" height="536" rx="28" fill="url(#paper_wild)" stroke="#735A42" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- 彩色/炭黑内卡面 -->
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#body_wild)"/>
+  <rect x="18" y="18" width="324" height="504" rx="18" fill="url(#sheen_wild)"/>
+  <!-- 复古内细框与四角星点 -->
+  <rect x="27" y="27" width="306" height="486" rx="12" fill="none" stroke="#E8C27B" stroke-opacity="0.52" stroke-width="1.6"/>
+  <circle cx="38" cy="38" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="322" cy="38" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="38" cy="502" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <circle cx="322" cy="502" r="2.2" fill="#E8C27B" fill-opacity="0.52"/>
+  <!-- 复古斜椭圆中心底板 -->
+  <g transform="rotate(-24 180 270)">
+    <ellipse cx="184" cy="276" rx="116" ry="184" fill="#120A08" fill-opacity="0.22"/>
+    <ellipse cx="180" cy="270" rx="116" ry="184" fill="url(#oval_wild)" stroke="#DFB76E" stroke-width="3.2"/>
+    <ellipse cx="180" cy="270" rx="108" ry="175" fill="none" stroke="#241C1A" stroke-opacity="0.16" stroke-width="1.4"/>
+  </g>
+  
+    <g>
+      <g transform="translate(58 66)">
+        <polygon points="0,-18 14,0 0,0" fill="#DF4F40"/>
+        <polygon points="0,-18 0,0 -14,0" fill="#3B7AB8"/>
+        <polygon points="0,18 14,0 0,0" fill="#3E9864"/>
+        <polygon points="0,18 0,0 -14,0" fill="#F0B944"/>
+        <polygon points="0,-18 14,0 0,18 -14,0" fill="none" stroke="#F7DC9F" stroke-width="2"/>
+      </g>
+    </g>
+    <g transform="rotate(180 180 270)">
+      <g transform="translate(58 66)">
+        <polygon points="0,-18 14,0 0,0" fill="#DF4F40"/>
+        <polygon points="0,-18 0,0 -14,0" fill="#3B7AB8"/>
+        <polygon points="0,18 14,0 0,0" fill="#3E9864"/>
+        <polygon points="0,18 0,0 -14,0" fill="#F0B944"/>
+        <polygon points="0,-18 14,0 0,18 -14,0" fill="none" stroke="#F7DC9F" stroke-width="2"/>
+      </g>
+    </g>
+    <!-- 中心斜椭圆四色扇面 + 暖金星芒 -->
+    <g transform="rotate(-24 180 270)">
+      <g clip-path="url(#wildOvalClip)">
+        <rect x="60" y="80" width="120" height="190" fill="#C4352B"/>
+        <rect x="180" y="80" width="120" height="190" fill="#265E98"/>
+        <rect x="60" y="270" width="120" height="190" fill="#DB9821"/>
+        <rect x="180" y="270" width="120" height="190" fill="#2A7A4C"/>
+        <line x1="180" y1="80" x2="180" y2="460" stroke="#FAF2E1" stroke-width="5"/>
+        <line x1="60" y1="270" x2="300" y2="270" stroke="#FAF2E1" stroke-width="5"/>
+      </g>
+      <ellipse cx="180" cy="270" rx="108" ry="174" fill="none" stroke="url(#gold_wild)" stroke-width="4.5"/>
+      <!-- 中心暖金复古星章 -->
+      <path d="M180 236 L190 260 L214 270 L190 280 L180 304 L170 280 L146 270 L170 260 Z" fill="#FAF2E1" stroke="#241C1A" stroke-width="3"/>
+      <circle cx="180" cy="270" r="8" fill="url(#gold_wild)"/>
+    </g>
+    
+  <rect x="16" y="16" width="328" height="508" rx="20" fill="none" stroke="#72400E" stroke-width="4"/>
+  <rect x="4" y="4" width="352" height="532" rx="26" fill="none" stroke="#FFF3B0" stroke-width="4"/>
+</svg>
