@@ -16,6 +16,9 @@ function show(view) {
   document.querySelector('h1').textContent = winner ? '最终排名' : '积分榜'
   document.getElementById('goal').textContent = '目标 ' + goal + ' 分'
   const ranked = [...seats].sort((a, b) => b.score - a.score)
+  if (!winner && ranked.length) {
+    document.getElementById('goal').textContent += ' · 领先者还差 ' + Math.max(0, goal - ranked[0].score) + ' 分'
+  }
   const list = document.createDocumentFragment()
   let rank = 0
   ranked.forEach(({ actor_id: id, score }, index) => {

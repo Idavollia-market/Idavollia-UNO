@@ -197,47 +197,39 @@ fn opponent_cannot_see_private_card_ids() {
 
 #[test]
 fn wild_four_requires_no_current_color() {
-    let mut game = Game::start(2, 11, default_config());
-    // 推进到普通出牌阶段。
-    for _ in 0..4 {
-        let board = game.board();
-        if board.stage == Stage::Play {
-            break;
-        }
-        game.step_fallback();
-    }
-    let mut board = game.board();
-    if board.stage != Stage::Play {
-        return;
-    }
-    let who = board.turn;
-    let color = board.color.unwrap_or(Color::Red);
-    // 构造：当前玩家持有同色牌和一张 +4。
-    let wd4 = board.deck.iter().position(|c| c.rank == Rank::Wild4).or_else(|| {
-        board.seats.iter().enumerate().find_map(|(i, s)| {
-            if i == who {
-                None
-            } else {
-                s.hand.iter().position(|c| c.rank == Rank::Wild4).map(|p| p)
-            }
-        })
-    });
-    let _ = wd4;
-    // 直接改手牌做规则断言。
-    let colored = board.seats[who]
-        .hand
-        .iter()
-        .find(|c| c.color == Some(color))
-        .cloned();
+    let mut board = Game::start(2, 11, default_config()).board();
+    board.turn = 0;
+    board.stage = Stage::Play;
+    board.color = Some(Color::Red);
+    board.pending_draw = 0;
     let four = standard_deck().into_iter().find(|c| c.rank == Rank::Wild4).unwrap();
-    if let Some(keep) = colored {
-        board.seats[who].hand = vec![keep, four.clone()];
-        board.stage = Stage::Play;
-        board.pending_draw = 0;
-        assert!(!board.playable_ids(who).iter().any(|id| id == &four.id));
-        board.seats[who].hand = vec![four.clone()];
-        assert!(board.playable_ids(who).iter().any(|id| id == &four.id));
-    }
+    let red = standard_deck().into_iter().find(|c| c.color == board.color).unwrap();
+    board.seats[0].hand = vec![four.clone(), red];
+    assert!(!board.playable_ids(0).contains(&four.id));
+    board.seats[0].hand.pop();
+    assert!(board.playable_ids(0).contains(&four.id));
+}
+
+#[test]
+fn stacked_last_draw_two_counts_all_penalties_before_scoring() {
+    let mut board = Game::start(2, 11, default_config()).board();
+    board.turn = 0;
+    board.stage = Stage::Play;
+    board.config.stacking = true;
+    board.pending_draw = 4;
+    board.pending_skip = true;
+    let mut cards = standard_deck().into_iter().filter(|c| c.rank == Rank::Draw2);
+    board.discard = vec![cards.next().unwrap()];
+    let last = cards.next().unwrap();
+    let play = act("play", json!({"card_id": last.id}));
+    board.seats[0].hand = vec![last];
+    let before = board.seats[1].hand.len();
+    assert!(board.validate("p1", &play).is_ok());
+    board.apply("p1", &play, &mut Seed(1), &mut vec![]);
+    assert_eq!(board.seats[1].hand.len(), before + 6);
+    assert_eq!(board.seats[0].score, board.hand_score(1));
+    assert_eq!(board.pending_draw, 0);
+    assert_eq!(board.winner, Some(0));
 }
 
 #[test]
@@ -617,4 +609,84 @@ fn schema_1_3_layout_and_summary_cover_all_stages_and_viewers() {
             assert_eq!(has_secret, v.access == ViewerAccess::AuthorizedReplay);
         }
     }
+}
+#[test]
+fn wild_four_stacks_from_first_card_with_and_without_challenge() {
+    use crate::cards::Card;
+    for (challenge, response, penalty) in [(true, "accept", 8), (true, "challenge", 10), (false, "draw", 8)] {
+        let mut board = Game::start(3, 22, default_config()).board();
+        board.turn = 0;
+        board.stage = Stage::Play;
+        board.direction = 1;
+        board.color = Some(Color::Red);
+        board.config.stacking = true;
+        board.config.challenge_wd4 = challenge;
+        board.pending_draw = 0;
+        for i in 0..2 {
+            board.seats[i].hand = vec![
+                Card { id: format!("wild{i}"), color: None, rank: Rank::Wild4 },
+                Card { id: format!("blue{i}"), color: Some(Color::Blue), rank: Rank::Num(3) },
+                Card { id: format!("green{i}"), color: Some(Color::Green), rank: Rank::Num(4) },
+            ];
+        }
+        let mut rng = Seed(123);
+        for i in 0..2 {
+            let actor = board.id(i).to_string();
+            let action = act("play", json!({"card_id":format!("wild{i}"),"color":"red"}));
+            assert!(board.allowed(i).iter().any(|a| a.action_type == "play"));
+            assert!(board.validate(&actor, &action).is_ok());
+            board.apply(&actor, &action, &mut rng, &mut vec![]);
+            assert_eq!(board.pending_draw, 4 * (i as u8 + 1));
+        }
+        let before = board.seats[2].hand.len();
+        let answer = act(response, json!({}));
+        assert!(board.validate("p3", &answer).is_ok());
+        board.apply("p3", &answer, &mut rng, &mut vec![]);
+        assert_eq!(board.seats[2].hand.len(), before + penalty);
+        assert_eq!(board.pending_draw, 0);
+        assert_eq!(board.turn, 0);
+    }
+}
+
+#[test]
+fn five_hundred_points_mode_finishes_on_threshold() {
+    let mut config = default_config();
+    config["score_to_win"] = json!(500);
+    let mut game = Game::start(3, 19, config);
+    let mut rounds = 0;
+    for _ in 0..3000 {
+        let board = game.board();
+        if let Some(winner) = board.winner {
+            assert!(board.seats[winner].score >= 500);
+            assert!(rounds > 0);
+            return;
+        }
+        assert!(board.seats.iter().all(|s| s.score < 500));
+        let total: u32 = board.seats.iter().map(|s| s.score).sum();
+        assert!(game.step_fallback());
+        if game.board().seats.iter().map(|s| s.score).sum::<u32>() > total {
+            rounds += 1;
+        }
+    }
+    panic!("积分模式未结束");
+}
+#[test]
+fn wild_four_finishes_points_match_only_after_the_penalty() {
+    let mut board = Game::start(2, 42, default_config()).board();
+    board.config.score_to_win = 500;
+    board.config.stacking = true;
+    board.stage = Stage::Play;
+    board.turn = 0;
+    board.color = Some(Color::Blue);
+    board.pending_draw = 0;
+    board.seats[0].score = 490;
+    board.seats[0].hand = vec![crate::cards::Card { id: "end".into(), color: None, rank: Rank::Wild4 }];
+    board.seats[1].hand = vec![crate::cards::Card { id: "single".into(), color: Some(Color::Red), rank: Rank::Num(1) }];
+    board.deck = standard_deck().into_iter().filter(|c| c.rank == Rank::Num(3)).take(4).collect();
+    let action = act("play", json!({"card_id":"end","color":"red"}));
+    assert!(board.validate("p1", &action).is_ok());
+    board.apply("p1", &action, &mut Seed(7), &mut vec![]);
+    assert_eq!(board.seats[1].hand.len(), 5);
+    assert_eq!(board.seats[0].score, 503);
+    assert_eq!(board.winner, Some(0));
 }

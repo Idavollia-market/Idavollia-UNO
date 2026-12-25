@@ -84,7 +84,7 @@ impl Board {
     }
 
     fn validate_play(&self, who: usize, payload: &Value, _after_draw: bool) -> Result<(), String> {
-        if !matches!(self.stage, Stage::Play | Stage::AfterDraw) {
+        if !matches!(self.stage, Stage::Play | Stage::AfterDraw | Stage::Challenge) {
             return Err("现在不能出牌。".into());
         }
         let Some(card_id) = payload.get("card_id").and_then(Value::as_str) else {
@@ -279,7 +279,12 @@ impl Board {
             if matches!(card.rank, Rank::Draw2 | Rank::Wild4) {
                 let victim = self.next_seat(who);
                 let n = if card.rank == Rank::Draw2 { 2 } else { 4 };
-                self.draw_many(victim, n, rng, events);
+                // 最后一张罚牌仍需合并前序罚牌，摸完后再按剩余手牌积分。
+                let total = self.pending_draw.saturating_add(n);
+                self.pending_draw = 0;
+                self.pending_skip = false;
+                self.wild4 = None;
+                self.draw_many(victim, total, rng, events);
             }
             self.finish_round(who, rng, events);
             return;
@@ -366,7 +371,7 @@ impl Board {
                         format!("{} 指定跟色为{}色。", self.name(who), cname),
                     ));
                 }
-                if self.config.stacking && self.pending_draw > 0 {
+                if self.config.stacking {
                     self.pending_draw = self.pending_draw.saturating_add(4);
                     self.pending_skip = true;
                     events.push(self.public_event(
@@ -381,8 +386,11 @@ impl Board {
                         cname,
                         self.pending_draw
                     );
-                    self.after_hand_change_stack(who, events);
-                } else if self.config.challenge_wd4 {
+                    if !self.config.challenge_wd4 {
+                        self.after_hand_change_stack(who, events);
+                    }
+                }
+                if self.config.challenge_wd4 {
                     let victim = self.next_seat(who);
                     self.wild4 = Some(WildFour {
                         actor: who,
@@ -400,7 +408,7 @@ impl Board {
                     self.turn = victim;
                     self.stage = Stage::Challenge;
                     self.turn_no = self.turn_no.saturating_add(1);
-                } else {
+                } else if !self.config.stacking {
                     let victim = self.next_seat(who);
                     self.draw_many(victim, 4, rng, events);
                     self.last = format!(
@@ -513,9 +521,12 @@ impl Board {
         let Some(info) = self.wild4.clone() else {
             return;
         };
+        let penalty = self.pending_draw.max(4);
         if challenge {
             if info.had_color {
                 self.draw_many(info.actor, 4, rng, events);
+                self.pending_draw = self.pending_draw.saturating_sub(4);
+                self.pending_skip = self.pending_draw > 0;
                 events.push(self.public_event(
                     "challenge_won",
                     who,
@@ -527,20 +538,21 @@ impl Board {
                 self.turn = who;
                 self.stage = Stage::Play;
             } else {
-                self.draw_many(who, 6, rng, events);
+                let total = penalty.saturating_add(2);
+                self.draw_many(who, total, rng, events);
                 events.push(self.public_event(
                     "challenge_lost",
                     who,
                     json!({}),
-                    format!("{} 质疑失败，摸六张并停牌。", self.name(who)),
+                    format!("{} 质疑失败，摸 {total} 张并停牌。", self.name(who)),
                 ));
-                self.last = format!("{} 质疑失败，摸六张并停牌。", self.name(who));
+                self.last = format!("{} 质疑失败，摸 {total} 张并停牌。", self.name(who));
                 self.wild4 = None;
                 self.advance_after_play(false);
             }
         } else {
-            self.draw_many(who, 4, rng, events);
-            self.last = format!("{} 接受万能 +4，摸四张并停牌。", self.name(who));
+            self.draw_many(who, penalty, rng, events);
+            self.last = format!("{} 接受罚牌，摸 {penalty} 张并停牌。", self.name(who));
             self.wild4 = None;
             self.advance_after_play(false);
         }
@@ -658,9 +670,16 @@ impl Board {
                 }),
             }),
             Stage::Challenge => {
+                if let Some(schema) = self.play_schema(who) {
+                    out.push(AllowedAction {
+                        action_type: "play".into(),
+                        label: "叠加万能 +4".into(),
+                        payload_schema: schema,
+                    });
+                }
                 out.push(AllowedAction {
                     action_type: "accept".into(),
-                    label: "接受罚四张".into(),
+                    label: format!("接受罚 {} 张", self.pending_draw.max(4)),
                     payload_schema: empty.clone(),
                 });
                 out.push(AllowedAction {

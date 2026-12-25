@@ -4,7 +4,7 @@ use alloc::{format, string::String, vec, vec::Vec};
 use plugin_sdk::abi::*;
 use serde_json::{json, Value};
 
-use crate::cards::{Card, Color};
+use crate::cards::{Card, Color, Rank};
 use crate::state::{Board, Stage};
 
 fn face(card: &Card) -> TableCard {
@@ -69,7 +69,9 @@ impl Board {
             (Stage::ChooseColor, Some(i)) => format!("轮到 {} 指定开局颜色", self.name(i)),
             (Stage::AfterDraw, Some(i)) => format!("轮到 {} 决定是否打出摸到的牌", self.name(i)),
             (Stage::Challenge, Some(i)) => {
-                format!("{} 接受 +4 或质疑 · 质疑失败摸 6 张", self.name(i))
+                let n = self.pending_draw.max(4);
+                let stack = if self.config.stacking { "，无跟色可叠 +4" } else { "" };
+                format!("{} 接受 +{n} 或质疑（失败摸 {} 张）{stack}", self.name(i), n.saturating_add(2))
             }
             (Stage::Play, Some(i)) if self.pending_draw > 0 => {
                 format!("{} 面临累计罚牌 +{}", self.name(i), self.pending_draw)
@@ -349,15 +351,35 @@ impl Board {
                         } else {
                             "▲".into()
                         });
-                        let hint = if c.rank.is_wild() && need_uno_hint {
-                            Some("请选择接下来的跟色（剩 2 张记得先点「喊 UNO！」）。".into())
-                        } else if c.rank.is_wild() {
-                            Some("请选择接下来的跟色。".into())
-                        } else if need_uno_hint {
-                            Some("提示：手牌剩 2 张，出牌前可先点底部「喊 UNO！」，否则会被举报！".into())
-                        } else {
-                            None
-                        };
+                        let last = self.seats[i].hand.len() == 1;
+                        let mut notes: Vec<alloc::string::String> = Vec::new();
+                        if c.rank.is_wild() {
+                            notes.push("请选择接下来的跟色。".into());
+                        }
+                        match c.rank {
+                            Rank::Draw2 | Rank::Wild4 => {
+                                let four = c.rank == Rank::Wild4;
+                                let total = self.pending_draw.saturating_add(if four { 4 } else { 2 });
+                                notes.push(if last {
+                                    format!("下家先摸 {total} 张，再结算本轮。")
+                                } else if self.config.stacking {
+                                    let extra = if four && self.config.challenge_wd4 { "或质疑" } else { "" };
+                                    format!("累计罚 {total} 张，下家可叠同类牌{extra}。")
+                                } else if four && self.config.challenge_wd4 {
+                                    "下家可质疑或摸 4 张并停牌。".into()
+                                } else {
+                                    format!("下家摸 {total} 张并停牌。")
+                                });
+                            }
+                            Rank::Skip if !last => notes.push("跳过下家。".into()),
+                            Rank::Reverse if !last && self.n() == 2 => notes.push("两人局跳过对手，由你继续。".into()),
+                            Rank::Reverse if !last => notes.push("反转出牌方向。".into()),
+                            _ => {}
+                        }
+                        if need_uno_hint {
+                            notes.push("剩 2 张，出牌前可先喊 UNO，避免被举报。".into());
+                        }
+                        let hint = (!notes.is_empty()).then(|| notes.concat());
                         bindings.push(TableBinding { hint, ..TableBinding::new(TableSource::Card {
                             zone: Some("hand".into()), seat: None, id: Some(c.id.clone())
                         }).with("card_id", TableInputValue::ObjectId) });

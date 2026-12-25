@@ -171,7 +171,7 @@ impl Board {
     /// 玩家在出牌前（手牌恰为 2 张且有合法牌）是否可提前手动喊 UNO。
     pub(crate) fn can_precall_uno(&self, who: usize) -> bool {
         self.active() == Some(who)
-            && matches!(self.stage, Stage::Play | Stage::AfterDraw)
+            && matches!(self.stage, Stage::Play | Stage::AfterDraw | Stage::Challenge)
             && self.seats[who].hand.len() == 2
             && !self.seats[who].uno
             && !self.playable_ids(who).is_empty()
@@ -263,7 +263,9 @@ impl Board {
             }
             return match (self.top().map(|c| c.rank), card.rank) {
                 (Some(Rank::Draw2), Rank::Draw2) => true,
-                (Some(Rank::Wild4), Rank::Wild4) => true,
+                (Some(Rank::Wild4), Rank::Wild4) => {
+                    self.color.is_none_or(|c| !self.has_color_in_hand_except(card, c))
+                }
                 _ => false,
             };
         }
@@ -299,7 +301,8 @@ impl Board {
                 .filter(|c| self.matches_top(c))
                 .map(|c| vec![c.id.clone()])
                 .unwrap_or_default(),
-            Stage::Play => hand
+            Stage::Challenge if !self.config.stacking || self.pending_draw == 0 => vec![],
+            Stage::Play | Stage::Challenge => hand
                 .iter()
                 .filter(|c| self.matches_top(c))
                 .map(|c| c.id.clone())
@@ -471,12 +474,12 @@ impl Board {
         if match_over {
             self.winner = Some(winner);
             self.stage = Stage::Over;
-            self.last = format!("{} 获胜。", self.name(winner));
+            self.last = format!("{} 获胜，本轮 +{gained} 分，累计 {} 分。", self.name(winner), self.seats[winner].score);
         } else {
             self.turn = winner;
             self.turn_no = self.turn_no.saturating_add(1);
             self.deal_round(rng, events);
-            self.last = format!("{} 赢得上一轮，开始下一轮。", self.name(winner));
+            self.last = format!("{} 上轮 +{gained} 分，累计 {} 分。开始下一轮。", self.name(winner), self.seats[winner].score);
         }
     }
 
